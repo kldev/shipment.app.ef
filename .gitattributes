@@ -1,0 +1,3 @@
+# LF everywhere, also on Windows with core.autocrlf: bash does not run scripts with CRLF (verify, start.sh, scripts/),
+# and neither do the Linux images.
+* text=auto eol=lf

@@ -1,0 +1,106 @@
+# The whole of Shipment on one machine (ADR 0003): PostgreSQL, RabbitMQ, the one-shot migrator, the host and the runner.
+#   cp .env.sample .env
+#   docker compose up -d --build                http://127.0.0.1:5400
+#   docker compose run --rm --build migrator    only the database: new migrations, logins, the accounts' password
+#   docker compose down                         the data stays (-v deletes it)
+# The database and broker passwords are for local development only; every port is bound to 127.0.0.1.
+name: shipment
+
+services:
+  postgres:
+    image: postgres:18.6-alpine   # the same image as in the tests (ApiFixture)
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      # From version 18 the volume is the parent directory, not .../data.
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      # Over TCP: the temporary server of the first start listens on the socket only, so it does not count as ready.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    restart: unless-stopped
+    # The node's name is a part of the data directory's name: a random hostname would lose the queues on every recreate.
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: shipment
+      RABBITMQ_DEFAULT_PASS: shipment
+      RABBITMQ_DEFAULT_VHOST: shipment
+    ports:
+      - "127.0.0.1:${RABBITMQ_PORT:-5673}:5672"
+      - "127.0.0.1:${RABBITMQ_UI_PORT:-15673}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+
+  # One-shot and idempotent: prepare, migrate --seed, finish (Dockerfile.migrator). The host and the runner wait for it.
+  migrator:
+    build:
+      context: .
+      dockerfile: Dockerfile.migrator
+    restart: "no"
+    environment:
+      ConnectionStrings__postgres: Host=postgres;Port=5432;Database=postgres;Username=postgres;Password=postgres
+      Database__Name: shipment
+      Database__Migrator: shipment_migrator
+      Database__MigratorPassword: shipment_migrator
+      # Must match the connection strings of web and runner below.
+      Logins__shipment_api: shipment_api
+      Logins__shipment_runner: shipment_runner
+      Accounts__Password: ${SHIPMENT_PASSWORD:?copy .env.sample to .env (ADR 0011)}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      ConnectionStrings__shipment: Host=postgres;Port=5432;Database=shipment;Username=shipment_api;Password=shipment_api
+      DataProtection__KeysPath: /keys
+      DemoSignIn__Enabled: "true"
+    ports:
+      - "127.0.0.1:${SHIPMENT_PORT:-5400}:8080"
+    volumes:
+      - keys:/keys
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+
+  runner:
+    build:
+      context: .
+      dockerfile: Dockerfile.runner
+    restart: unless-stopped
+    mem_limit: 384m
+    environment:
+      ConnectionStrings__shipment: Host=postgres;Port=5432;Database=shipment;Username=shipment_runner;Password=shipment_runner
+      RabbitMq__Host: rabbitmq
+      RabbitMq__UserName: shipment
+      RabbitMq__Password: shipment
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
+  # The sessions' keys: a rebuilt host keeps people signed in.
+  keys:

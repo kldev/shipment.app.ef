@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The use cases of Shipment as vertical slices (ADR 0014): a folder per bounded context, a file per operation with
+       its command, endpoint and handler. The pages, the runner and the endpoints call the same handler. The handlers
+       see no HttpContext and no ClaimsPrincipal; ASP.NET Core is here for the endpoints' mapping. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Shipment.Domain/Shipment.Domain.csproj" />
+    <ProjectReference Include="../Shipment.Messaging.Contracts/Shipment.Messaging.Contracts.csproj" />
+    <ProjectReference Include="../Shipment.Persistence/Shipment.Persistence.csproj" />
+  </ItemGroup>
+</Project>

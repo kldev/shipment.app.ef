@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "cwm-roslyn-navigator": {
+      "type": "stdio",
+      "command": "dotnet",
+      "args": ["dnx", "CWM.RoslynNavigator@0.15.0", "--yes", "--allow-roll-forward", "--", "--solution", "Shipment.slnx"]
+    }
+  }
+}
