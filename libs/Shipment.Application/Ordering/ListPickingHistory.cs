@@ -75,20 +75,16 @@ public static class ListPickingHistory
             filter ??= new Filter();
             take = Math.Clamp(take, 1, Lists.Max);
             await using var db = await factory.CreateDbContextAsync(ct);
-            var orders = db.Orders.Where(o =>
-                o.PickingStartedAt != null && (o.ReadyAt ?? o.CancelledAt) != null
-            );
-            if (filter.PickupPointId is { } point)
-                orders = orders.Where(o => o.PickupPointId == point);
-            if (filter.From is { } from)
-                orders = orders.Where(o => (o.ReadyAt ?? o.CancelledAt) >= from);
-            if (filter.To is { } to)
-                orders = orders.Where(o => (o.ReadyAt ?? o.CancelledAt) < to);
-            if (filter.HasMissing is { } hasMissing)
-                orders = orders.Where(o =>
-                    o.Lines.Any(l => (l.PickedQuantity ?? 0) < l.Quantity) == hasMissing
-                );
-            var rows = await orders
+            var rows = await db
+                .Orders.PickingEnded()
+                .WhereIf(filter.PickupPointId is not null, o =>
+                    o.PickupPointId == filter.PickupPointId
+                )
+                .WhereIf(filter.From is not null, o => (o.ReadyAt ?? o.CancelledAt) >= filter.From)
+                .WhereIf(filter.To is not null, o => (o.ReadyAt ?? o.CancelledAt) < filter.To)
+                .WhereIf(filter.HasMissing is not null, o =>
+                    o.Lines.Any(l => (l.PickedQuantity ?? 0) < l.Quantity) == filter.HasMissing
+                )
                 .OrderByDescending(o => o.ReadyAt ?? o.CancelledAt)
                 .ThenBy(o => o.Id)
                 .Take(take + 1)

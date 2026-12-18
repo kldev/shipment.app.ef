@@ -51,12 +51,9 @@ public static class ListPickingQueue
         )
         {
             await using var db = await factory.CreateDbContextAsync(ct);
-            var orders = db.Orders.Where(o =>
-                o.Status == OrderStatus.Placed || o.Status == OrderStatus.Picking
-            );
-            if (pickupPointId is { } point)
-                orders = orders.Where(o => o.PickupPointId == point);
-            var rows = await orders
+            var rows = await db
+                .Orders.WaitingForStore()
+                .WhereIf(pickupPointId is not null, o => o.PickupPointId == pickupPointId)
                 .OrderBy(o => o.PlacedAt)
                 .ThenBy(o => o.Id)
                 .Take(Lists.Max)

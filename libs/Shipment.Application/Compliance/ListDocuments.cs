@@ -52,12 +52,9 @@ public static class ListDocuments
         {
             var today = OperatorTime.Today(time.GetUtcNow());
             await using var db = await factory.CreateDbContextAsync(ct);
-            var documents = db.CourierDocuments.AsQueryable();
-            if (courierId is { } courier)
-                documents = documents.Where(d => d.CourierId == courier);
-            if (kind is { } wanted)
-                documents = documents.Where(d => d.Kind == wanted);
-            var rows = await documents
+            var rows = await db
+                .CourierDocuments.WhereIf(courierId is not null, d => d.CourierId == courierId)
+                .WhereIf(kind is not null, d => d.Kind == kind)
                 .Join(db.Couriers, d => d.CourierId, c => c.Id, (d, c) => new { d, c.DisplayName })
                 .OrderBy(x => x.d.ValidUntil)
                 .Select(x => new

@@ -32,12 +32,9 @@ public static class ListClearance
         )
         {
             await using var db = await factory.CreateDbContextAsync(ct);
-            return await Clearances.ReadAsync(
-                db,
-                courierId is { } id ? [id] : null,
-                OperatorTime.Today(time.GetUtcNow()),
-                ct
-            );
+            return await db
+                .Couriers.WhereIf(courierId is not null, c => c.Id == courierId)
+                .ToClearancesAsync(db, OperatorTime.Today(time.GetUtcNow()), ct);
         }
     }
 }

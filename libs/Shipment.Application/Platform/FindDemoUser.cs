@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Shipment.Application.Common;
-using Shipment.Domain.Platform;
 using Shipment.Persistence;
 
 namespace Shipment.Application.Platform;
@@ -13,10 +12,12 @@ public static class FindDemoUser
         public async Task<SignInUser?> Handle(string username, CancellationToken ct = default)
         {
             await using var db = await factory.CreateDbContextAsync(ct);
-            return
-                await SignInUsers.FindAsync(db, username, ct) is { Status: UserStatus.Active } user
-                ? SignInUsers.Of(user)
-                : null;
+            var user = await db
+                .Users.AsNoTracking()
+                .Active()
+                .WithUsername(username)
+                .FirstOrDefaultAsync(ct);
+            return user?.ToSignInUser();
         }
     }
 }

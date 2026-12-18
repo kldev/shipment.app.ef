@@ -36,7 +36,7 @@ public static class VerifySignIn
             if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password))
                 return (null, SignInFailure.WrongCredentials);
             await using var db = await factory.CreateDbContextAsync(ct);
-            var user = await SignInUsers.FindAsync(db, username, ct);
+            var user = await db.Users.AsNoTracking().WithUsername(username).FirstOrDefaultAsync(ct);
             if (user is null)
             {
                 Hasher.VerifyHashedPassword(null!, DummyHash, password);
@@ -49,7 +49,7 @@ public static class VerifySignIn
             )
                 return (null, SignInFailure.WrongCredentials);
             return user.Status == UserStatus.Active
-                ? (SignInUsers.Of(user), SignInFailure.None)
+                ? (user.ToSignInUser(), SignInFailure.None)
                 : (null, SignInFailure.Inactive);
         }
     }

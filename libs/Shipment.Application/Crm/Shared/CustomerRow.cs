@@ -15,15 +15,18 @@ public sealed record CustomerRow(
 
 internal static class CustomerRows
 {
-    public static IQueryable<CustomerRow> Of(IQueryable<Customer> customers) =>
-        customers.Select(c => new CustomerRow(
-            c.Id,
-            c.DisplayName,
-            c.Email,
-            c.Phone,
-            c.Addresses.Count,
-            c.Addresses.Where(a => a.IsDefault).Select(a => a.City).FirstOrDefault(),
-            c.CreatedAt,
-            c.Version
-        ));
+    extension(IQueryable<Customer> customers)
+    {
+        public IQueryable<CustomerRow> ToRows() =>
+            customers.Select(c => new CustomerRow(
+                c.Id,
+                c.DisplayName,
+                c.Email,
+                c.Phone,
+                c.Addresses.Count,
+                c.Addresses.Where(a => a.IsDefault).Select(a => a.City).FirstOrDefault(),
+                c.CreatedAt,
+                c.Version
+            ));
+    }
 }

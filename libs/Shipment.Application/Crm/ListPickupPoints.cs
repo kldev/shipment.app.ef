@@ -35,16 +35,13 @@ public static class ListPickupPoints
         )
         {
             await using var db = await factory.CreateDbContextAsync(ct);
-            var points = db.PickupPoints.AsQueryable();
-            if (partnerId is { } partner)
-                points = points.Where(p => p.PartnerId == partner);
-            if (status is { } wanted)
-                points = points.Where(p => p.Status == wanted);
-            return await points
+            return await db
+                .PickupPoints.WhereIf(partnerId is not null, p => p.PartnerId == partnerId)
+                .WhereIf(status is not null, p => p.Status == status)
                 .OrderBy(p => p.Partner.Name)
                 .ThenBy(p => p.Name)
                 .Take(Lists.Max)
-                .Select(PickupPointRows.At(OperatorTime.MinuteOfDay(time.GetUtcNow())))
+                .ToRows(OperatorTime.MinuteOfDay(time.GetUtcNow()))
                 .ToListAsync(ct);
         }
     }

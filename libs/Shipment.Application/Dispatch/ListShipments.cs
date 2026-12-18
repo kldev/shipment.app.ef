@@ -41,19 +41,14 @@ public static class ListShipments
         {
             filter ??= new Filter();
             await using var db = await factory.CreateDbContextAsync(ct);
-            var shipments = db.Shipments.AsQueryable();
-            if (filter.Status is { } status)
-                shipments = shipments.Where(s => s.Status == status);
-            if (filter.OrderId is { } order)
-                shipments = shipments.Where(s => s.OrderId == order);
-            if (filter.CourierId is { } courier)
-                shipments = shipments.Where(s => s.CourierId == courier);
-            return await ShipmentRows.ReadAsync(
-                db,
-                shipments.OrderBy(s => s.CreatedAt).ThenBy(s => s.Id).Take(Lists.Max),
-                time.GetUtcNow(),
-                ct
-            );
+            return await db
+                .Shipments.WhereIf(filter.Status is not null, s => s.Status == filter.Status)
+                .WhereIf(filter.OrderId is not null, s => s.OrderId == filter.OrderId)
+                .WhereIf(filter.CourierId is not null, s => s.CourierId == filter.CourierId)
+                .OrderBy(s => s.CreatedAt)
+                .ThenBy(s => s.Id)
+                .Take(Lists.Max)
+                .ToRowsAsync(db, time.GetUtcNow(), ct);
         }
     }
 }

@@ -5,7 +5,7 @@ using Shipment.Persistence;
 
 namespace Shipment.Application.Billing;
 
-/// <summary>The append-only ledger: how a reaction books its entries once, and the entries of a period.</summary>
+/// <summary>The append-only ledger: how a reaction books its entries once.</summary>
 internal static class Ledger
 {
     public static readonly EntryKind[] Captures =
@@ -119,22 +119,4 @@ internal static class Ledger
         string description,
         DateTimeOffset now
     ) => new(eventId, kind, order.Id, order.Code, order.PartnerId, amountMinor, description, now);
-
-    public static async Task<List<LedgerEntry>> BookedAsync(
-        IDbContextFactory<ShipmentDbContext> factory,
-        DateOnly from,
-        DateOnly to,
-        EntryKind? kind,
-        CancellationToken ct
-    )
-    {
-        var (start, end) = (OperatorTime.StartOf(from), OperatorTime.StartOf(to.AddDays(1)));
-        await using var db = await factory.CreateDbContextAsync(ct);
-        var entries = db
-            .LedgerEntries.AsNoTracking()
-            .Where(e => e.BookedAt >= start && e.BookedAt < end);
-        if (kind is { } wanted)
-            entries = entries.Where(e => e.Kind == wanted);
-        return await entries.ToListAsync(ct);
-    }
 }

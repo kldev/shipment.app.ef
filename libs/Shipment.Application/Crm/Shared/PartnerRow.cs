@@ -17,19 +17,22 @@ public sealed record PartnerRow(
 
 internal static class PartnerRows
 {
-    // Filter and order the entities first: a positional record in the projection cannot be ordered by in SQL.
-    public static IQueryable<PartnerRow> Of(ShipmentDbContext db, IQueryable<Partner> partners) =>
-        partners.Select(p => new PartnerRow(
-            p.Id,
-            p.Code,
-            p.Name,
-            p.Kind,
-            p.CommissionBps,
-            p.Status,
-            db.PickupPoints.Count(pp =>
-                pp.PartnerId == p.Id && pp.Status == PickupPointStatus.Active
-            ),
-            p.CreatedAt,
-            p.Version
-        ));
+    extension(IQueryable<Partner> partners)
+    {
+        /// <summary>The last step: filter and order the entities first, SQL cannot order by a positional record.</summary>
+        public IQueryable<PartnerRow> ToRows(ShipmentDbContext db) =>
+            partners.Select(p => new PartnerRow(
+                p.Id,
+                p.Code,
+                p.Name,
+                p.Kind,
+                p.CommissionBps,
+                p.Status,
+                db.PickupPoints.Count(pp =>
+                    pp.PartnerId == p.Id && pp.Status == PickupPointStatus.Active
+                ),
+                p.CreatedAt,
+                p.Version
+            ));
+    }
 }

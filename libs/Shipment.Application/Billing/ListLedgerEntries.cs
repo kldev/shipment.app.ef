@@ -62,18 +62,12 @@ public static class ListLedgerEntries
         {
             filter ??= new Filter();
             await using var db = await factory.CreateDbContextAsync(ct);
-            var entries = db.LedgerEntries.AsQueryable();
-            if (filter.OrderId is { } order)
-                entries = entries.Where(e => e.OrderId == order);
-            if (filter.ShipmentId is { } shipment)
-                entries = entries.Where(e => e.ShipmentId == shipment);
-            if (filter.PartnerId is { } partner)
-                entries = entries.Where(e => e.PartnerId == partner);
-            if (filter.CourierId is { } courier)
-                entries = entries.Where(e => e.CourierId == courier);
-            if (filter.Kind is { } kind)
-                entries = entries.Where(e => e.Kind == kind);
-            return await entries
+            return await db
+                .LedgerEntries.WhereIf(filter.OrderId is not null, e => e.OrderId == filter.OrderId)
+                .WhereIf(filter.ShipmentId is not null, e => e.ShipmentId == filter.ShipmentId)
+                .WhereIf(filter.PartnerId is not null, e => e.PartnerId == filter.PartnerId)
+                .WhereIf(filter.CourierId is not null, e => e.CourierId == filter.CourierId)
+                .WhereIf(filter.Kind is not null, e => e.Kind == filter.Kind)
                 .OrderBy(e => e.Id)
                 .Take(1000)
                 .Select(e => new EntryRow(

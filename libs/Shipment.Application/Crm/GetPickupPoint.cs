@@ -32,7 +32,7 @@ public static class GetPickupPoint
             await using var db = await factory.CreateDbContextAsync(ct);
             return await db
                 .PickupPoints.Where(p => p.Id == id)
-                .Select(PickupPointRows.At(OperatorTime.MinuteOfDay(time.GetUtcNow())))
+                .ToRows(OperatorTime.MinuteOfDay(time.GetUtcNow()))
                 .FirstOrDefaultAsync(ct);
         }
     }

@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Shipment.Application.Common;
 using Shipment.Application.Http;
-using Shipment.Domain.Crm;
 using Shipment.Persistence;
 
 namespace Shipment.Application.Crm;
@@ -49,39 +48,31 @@ public static class ListCustomerAddresses
         )
         {
             await using var db = await factory.CreateDbContextAsync(ct);
-            var addresses = db.CustomerAddresses.AsQueryable();
-            if (customerId is { } customer)
-                addresses = addresses.Where(a => a.CustomerId == customer);
-            if (isDefault is { } flag)
-                addresses = addresses.Where(a => a.IsDefault == flag);
-            return await Rows(
-                    db,
-                    addresses
-                        .OrderByDescending(a => a.IsDefault)
-                        .ThenBy(a => a.Label)
-                        .Take(Lists.Max)
-                )
+            return await db
+                .CustomerAddresses.WhereIf(customerId is not null, a => a.CustomerId == customerId)
+                .WhereIf(isDefault is not null, a => a.IsDefault == isDefault)
+                .OrderByDescending(a => a.IsDefault)
+                .ThenBy(a => a.Label)
+                .Take(Lists.Max)
+                .Select(a => new CustomerAddressRow(
+                    a.Id,
+                    a.CustomerId,
+                    // ReSharper disable once AccessToDisposedClosure - an expression tree, translated to SQL before the context is disposed
+                    db.Customers.Where(c => c.Id == a.CustomerId)
+                        .Select(c => c.DisplayName)
+                        .First(),
+                    a.Label,
+                    a.AddressLine,
+                    a.City,
+                    a.Postcode,
+                    a.Latitude,
+                    a.Longitude,
+                    a.Notes,
+                    a.IsDefault,
+                    a.CreatedAt,
+                    a.Version
+                ))
                 .ToListAsync(ct);
         }
-
-        private static IQueryable<CustomerAddressRow> Rows(
-            ShipmentDbContext db,
-            IQueryable<CustomerAddress> addresses
-        ) =>
-            addresses.Select(a => new CustomerAddressRow(
-                a.Id,
-                a.CustomerId,
-                db.Customers.Where(c => c.Id == a.CustomerId).Select(c => c.DisplayName).First(),
-                a.Label,
-                a.AddressLine,
-                a.City,
-                a.Postcode,
-                a.Latitude,
-                a.Longitude,
-                a.Notes,
-                a.IsDefault,
-                a.CreatedAt,
-                a.Version
-            ));
     }
 }

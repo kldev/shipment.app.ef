@@ -44,11 +44,16 @@ public static class GetPartnerBalances
             CancellationToken ct = default
         )
         {
-            var commissions = await Ledger.BookedAsync(factory, from, to, EntryKind.Commission, ct);
             await using var db = await factory.CreateDbContextAsync(ct);
+            var commissions = await db
+                .LedgerEntries.AsNoTracking()
+                .BookedBetween(from, to)
+                .Where(e => e.Kind == EntryKind.Commission)
+                .ToListAsync(ct);
             var ids = commissions.Select(e => e.PartnerId).Distinct().ToList();
             var partners = await db
-                .Partners.Where(p => ids.Contains(p.Id))
+                .Partners.AsNoTracking()
+                .Where(p => ids.Contains(p.Id))
                 .ToDictionaryAsync(p => p.Id, ct);
             return commissions
                 .GroupBy(e => e.PartnerId)

@@ -1,4 +1,3 @@
-using System.Linq.Expressions;
 using Shipment.Domain.Crm;
 
 namespace Shipment.Application.Crm;
@@ -25,28 +24,31 @@ public sealed record PickupPointRow(
 
 internal static class PickupPointRows
 {
-    /// <summary>Open now in the operator's zone: the point and its partner active, the minute within the hours.</summary>
-    public static Expression<Func<PickupPoint, PickupPointRow>> At(int minute) =>
-        pp => new PickupPointRow(
-            pp.Id,
-            pp.PartnerId,
-            pp.Partner.Name,
-            pp.Partner.Kind,
-            pp.Partner.Status,
-            pp.Name,
-            pp.AddressLine,
-            pp.City,
-            pp.Postcode,
-            pp.Latitude,
-            pp.Longitude,
-            pp.OpensMinute,
-            pp.ClosesMinute,
-            pp.Status,
-            pp.Status == PickupPointStatus.Active
-                && pp.Partner.Status == PartnerStatus.Active
-                && minute >= pp.OpensMinute
-                && minute < pp.ClosesMinute,
-            pp.CreatedAt,
-            pp.Version
-        );
+    extension(IQueryable<PickupPoint> points)
+    {
+        /// <summary>Open now in the operator's zone: the point and its partner active, the minute within the hours.</summary>
+        public IQueryable<PickupPointRow> ToRows(int minute) =>
+            points.Select(pp => new PickupPointRow(
+                pp.Id,
+                pp.PartnerId,
+                pp.Partner.Name,
+                pp.Partner.Kind,
+                pp.Partner.Status,
+                pp.Name,
+                pp.AddressLine,
+                pp.City,
+                pp.Postcode,
+                pp.Latitude,
+                pp.Longitude,
+                pp.OpensMinute,
+                pp.ClosesMinute,
+                pp.Status,
+                pp.Status == PickupPointStatus.Active
+                    && pp.Partner.Status == PartnerStatus.Active
+                    && minute >= pp.OpensMinute
+                    && minute < pp.ClosesMinute,
+                pp.CreatedAt,
+                pp.Version
+            ));
+    }
 }

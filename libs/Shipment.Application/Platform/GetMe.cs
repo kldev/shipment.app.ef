@@ -29,7 +29,7 @@ public static class GetMe
             if (actor.UserId is not { } id)
                 return null;
             await using var db = await factory.CreateDbContextAsync(ct);
-            return await UserRows.ActiveAsync(db, id, ct);
+            return await db.Users.Active().Where(u => u.Id == id).ToRows().FirstOrDefaultAsync(ct);
         }
     }
 }

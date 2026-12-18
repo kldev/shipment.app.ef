@@ -37,6 +37,11 @@ build and test settings.
   `Command`/`Request`/`Filter`, `Map`, endpoint and `Handler : IHandler`; add its `Map` to `<Context>Endpoints`.
   Commands go through the domain and end in one `SaveChanges` with the outbox rows; queries return `*Row` records.
   `Shared/` only for what two slices of the context use. A slice never calls another slice's handler. No mediator.
+- **Queries** are one chain in the handler, from `db.<Set>` to the `Async` call, built of `IQueryable` extension
+  blocks: `WhereIf(given, predicate)` for an optional filter, a named filter (`WaitingForStore()`, `BookedBetween()`)
+  when the condition has a meaning or repeats, then order and `Take`, and the projection last: `ToRows(...)`, or
+  `ToRowsAsync(...)` when part of the row is computed in C#. A projection used once stays in its slice. Entities read
+  and not changed: `AsNoTracking()`. No repository.
 - **Program.cs** has the blocks `builder { }` and `app { }`, one line per area; the code is in `Startup/`. Extension
   methods are C# extension blocks (`extension(WebApplicationBuilder builder) { ... }`).
 - **Bounded contexts = modules** (ADR 0008, `docs/domain.md`): a slice reads its own tables and lower contexts' data;

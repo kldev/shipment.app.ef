@@ -1,7 +1,4 @@
-using System.Linq.Expressions;
-using Microsoft.EntityFrameworkCore;
 using Shipment.Domain.Platform;
-using Shipment.Persistence;
 
 namespace Shipment.Application.Platform;
 
@@ -17,20 +14,25 @@ public sealed record UserRow(
 
 internal static class UserRows
 {
-    public static readonly Expression<Func<User, UserRow>> Row = u => new UserRow(
-        u.Id,
-        u.Username,
-        u.Email,
-        u.DisplayName,
-        u.Role,
-        u.Status,
-        u.CreatedAt
-    );
+    extension(IQueryable<User> users)
+    {
+        public IQueryable<User> Active() => users.Where(u => u.Status == UserStatus.Active);
 
-    /// <summary>The account while it is active.</summary>
-    public static Task<UserRow?> ActiveAsync(ShipmentDbContext db, Guid id, CancellationToken ct) =>
-        db
-            .Users.Where(u => u.Id == id && u.Status == UserStatus.Active)
-            .Select(Row)
-            .FirstOrDefaultAsync(ct);
+        public IQueryable<User> WithUsername(string username)
+        {
+            var name = username.Trim().ToLowerInvariant();
+            return users.Where(u => u.Username == name);
+        }
+
+        public IQueryable<UserRow> ToRows() =>
+            users.Select(u => new UserRow(
+                u.Id,
+                u.Username,
+                u.Email,
+                u.DisplayName,
+                u.Role,
+                u.Status,
+                u.CreatedAt
+            ));
+    }
 }

@@ -30,12 +30,7 @@ public static class GetShipment
         {
             await using var db = await factory.CreateDbContextAsync(ct);
             return (
-                await ShipmentRows.ReadAsync(
-                    db,
-                    db.Shipments.Where(s => s.Id == id),
-                    time.GetUtcNow(),
-                    ct
-                )
+                await db.Shipments.Where(s => s.Id == id).ToRowsAsync(db, time.GetUtcNow(), ct)
             ).FirstOrDefault();
         }
     }

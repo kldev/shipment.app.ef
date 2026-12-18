@@ -28,7 +28,8 @@ public static class ListSimulationSteps
         {
             await using var db = await factory.CreateDbContextAsync(ct);
             var rows = await db
-                .Routes.Where(r => r.Simulated)
+                .Routes.AsNoTracking()
+                .Where(r => r.Simulated)
                 .Join(
                     db.Shipments,
                     r => new { Id = r.ShipmentId, Courier = (Guid?)r.CourierId },

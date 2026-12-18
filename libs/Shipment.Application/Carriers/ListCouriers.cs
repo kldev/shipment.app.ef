@@ -35,17 +35,13 @@ public static class ListCouriers
         )
         {
             await using var db = await factory.CreateDbContextAsync(ct);
-            var couriers = db.Couriers.AsQueryable();
-            if (Text.Clean(vehicleType) is { } vehicle)
-                couriers = couriers.Where(c => c.VehicleType == vehicle);
-            if (shiftStatus is { } shift)
-                couriers = couriers.Where(c => c.ShiftStatus == shift);
-            return await CourierRows.ReadAsync(
-                db,
-                couriers.OrderBy(c => c.DisplayName).Take(Lists.Max),
-                time.GetUtcNow(),
-                ct
-            );
+            var vehicle = Text.Clean(vehicleType);
+            return await db
+                .Couriers.WhereIf(vehicle is not null, c => c.VehicleType == vehicle)
+                .WhereIf(shiftStatus is not null, c => c.ShiftStatus == shiftStatus)
+                .OrderBy(c => c.DisplayName)
+                .Take(Lists.Max)
+                .ToRowsAsync(db, time.GetUtcNow(), ct);
         }
     }
 }
