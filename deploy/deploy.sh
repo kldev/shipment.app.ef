@@ -8,7 +8,7 @@
 #   RabbitMQ    vhost shipment, user shipment
 #   Shipment    image shipment:dev, container shipment on lnet, http://127.0.0.1:5400 (sessions' keys on a volume)
 #   Runner      image shipment-runner:dev, container shipment-runner on lnet (outbox -> RabbitMQ -> module handlers)
-# The same connection string and keys go to the user-secrets of Shipment.Api, so `dotnet run` works after it too.
+# The same connection string and keys go to the user-secrets of Shipment.Web, so `dotnet run` works after it too.
 # Idempotent: running it again applies only new migrations and recreates the containers (data stays).
 # psql and rabbitmqctl run through `docker exec` (local socket, the node's own CLI): no infrastructure password here.
 # Local only: Shipment is a learning project, never deployed to a cluster in 2026 (PRODUCT.md).

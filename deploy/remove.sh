@@ -23,5 +23,5 @@ mq delete_vhost "$VHOST" >/dev/null 2>&1 || true
 mq delete_user "$MQ_USER" >/dev/null 2>&1 || true
 docker volume rm "$KEYS_VOLUME" >/dev/null 2>&1 || true
 docker image rm "$IMAGE" "$RUNNER_IMAGE" >/dev/null 2>&1 || true
-dotnet user-secrets clear --project "$API_PROJECT" >/dev/null
+dotnet user-secrets clear --project "$WEB_PROJECT" >/dev/null
 echo "Purged."

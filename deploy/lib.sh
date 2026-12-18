@@ -3,7 +3,7 @@
 # Local development logins only (as in hr-agency's shared-infra.sh) - the stack is reachable from 127.0.0.1 only.
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-API_PROJECT="$REPO_DIR/apps/Shipment.Api"
+WEB_PROJECT="$REPO_DIR/apps/Shipment.Web"
 
 STACK="${SHARED_STACK:-hr-local}"
 NETWORK="${SHARED_NETWORK:-lnet}"
@@ -61,7 +61,7 @@ pg() {
 mq() { docker exec "$(task_container rabbitmq)" rabbitmqctl -q "$@"; }
 
 secret_get() {
-    dotnet user-secrets list --project "$API_PROJECT" 2>/dev/null | sed -n "s/^$1 = //p"
+    dotnet user-secrets list --project "$WEB_PROJECT" 2>/dev/null | sed -n "s/^$1 = //p"
 }
 
-secret_set() { dotnet user-secrets set "$1" "$2" --project "$API_PROJECT" >/dev/null; }
+secret_set() { dotnet user-secrets set "$1" "$2" --project "$WEB_PROJECT" >/dev/null; }

@@ -22,7 +22,7 @@ public sealed class WebHostTests(ApiFixture api)
         var css = await browser.GetAsync("/css/app.css", Ct);
         Assert.Equal(HttpStatusCode.OK, css.StatusCode);
 
-        // The framework script: public, and present at all (RequiresAspNetWebAssets in Shipment.Api.csproj).
+        // The framework script: public, and present at all (RequiresAspNetWebAssets in Shipment.Web.csproj).
         var script = await browser.GetAsync("/_framework/blazor.web.js", Ct);
         Assert.Equal(HttpStatusCode.OK, script.StatusCode);
 

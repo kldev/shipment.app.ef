@@ -20,7 +20,7 @@ compiler and the tests see them, a designed REST API, and one database engine (P
     ...): commands go through the domain and end in one `SaveChanges` that also holds the outbox messages (ADR 0007);
     queries project to `*Row` records. A short `DbContext` per operation from a scoped `IDbContextFactory` (Blazor
     circuits live long).
-  - `apps/Shipment.Api` - the Blazor pages call the services **in process**; the REST API (`Endpoints/`, Minimal API,
+  - `apps/Shipment.Web` - the Blazor pages call the services **in process**; the REST API (`Endpoints/`, Minimal API,
     `/api/v1`, OpenAPI at `/openapi/v1.json`, Scalar at `/scalar/`) is a thin adapter over the same services. One
     session cookie for both.
   - `apps/Shipment.Runner` - the outbox relay and Wolverine handlers, each a thin adapter over a service.

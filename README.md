@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="apps/Shipment.Api/wwwroot/icon/favicon.png" width="72" alt="Shipment" />
+<img src="apps/Shipment.Web/wwwroot/icon/favicon.png" width="72" alt="Shipment" />
 
 # Shipment
 
@@ -75,7 +75,7 @@ flowchart TB
     admin["👩‍💼 Operator admin<br/>(plays store, dispatch, courier)"]
     client["🔌 API client<br/>/api/v1 · OpenAPI · Scalar"]
 
-    subgraph host["Shipment.Api (one host)"]
+    subgraph host["Shipment.Web (one host)"]
         direction LR
         ui["Blazor interactive server<br/>+ Leaflet map (JS interop)"]
         api["Minimal API<br/>IEndpointGroup per context"]
@@ -237,7 +237,7 @@ A cancelled or failed order gets a full refund. Every entry is booked once per e
 ## Repository
 
 ```text
-apps/Shipment.Api/          the host: Blazor (Components/), REST API, /auth, OpenAPI + Scalar, health
+apps/Shipment.Web/          the host: Blazor (Components/), REST API, /auth, OpenAPI + Scalar, health
 apps/Shipment.Runner/       outbox relay, Wolverine on RabbitMQ, handlers over the slices
 apps/Shipment.DbMigrator/   database, roles, EF Core migrations, Kraków demo seed
 libs/Shipment.Domain/       entities and rules per bounded context, Result/Error
@@ -267,7 +267,7 @@ cp .env.sample .env              # SHIPMENT_PASSWORD - the password of every acc
 ./deploy/deploy.sh               # database, roles, vhost, images; http://127.0.0.1:5400 and shipment-runner
 ./deploy/deploy.sh --db-only     # database and migrations only (with dotnet run)
 ./deploy/remove.sh               # stop the containers (--purge: database, roles, vhost too)
-dotnet run --project apps/Shipment.Api
+dotnet run --project apps/Shipment.Web
 dotnet run --project apps/Shipment.Runner
 ```
 

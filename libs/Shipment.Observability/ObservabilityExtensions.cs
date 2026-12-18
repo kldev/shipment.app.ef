@@ -43,7 +43,7 @@ public static class ObservabilityExtensions
     /// Serilog as the logging pipeline, OpenTelemetry as the way out. Serilog owns the levels (the <c>Serilog</c>
     /// section) and the console; every event that passes it goes on to the OpenTelemetry logger provider, so logs
     /// leave through the same exporter, with the same resource and trace id, as traces and metrics.
-    /// <paramref name="serviceName"/> is <c>service.name</c>, the <c>job</c> label in Prometheus: <c>shipment-api</c>,
+    /// <paramref name="serviceName"/> is <c>service.name</c>, the <c>job</c> label in Prometheus: <c>shipment-web</c>,
     /// <c>shipment-files</c>, ...
     /// </summary>
     public static IHostApplicationBuilder AddShipmentObservability(

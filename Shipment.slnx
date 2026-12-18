@@ -1,6 +1,6 @@
 <Solution>
   <Folder Name="/apps/">
-    <Project Path="apps/Shipment.Api/Shipment.Api.csproj" />
+    <Project Path="apps/Shipment.Web/Shipment.Web.csproj" />
     <Project Path="apps/Shipment.DbMigrator/Shipment.DbMigrator.csproj" />
     <Project Path="apps/Shipment.Runner/Shipment.Runner.csproj" />
   </Folder>

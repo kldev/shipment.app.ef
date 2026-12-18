@@ -14,7 +14,7 @@ Local only - no Kubernetes, no image workflows (ADR 0003).
 ./deploy/deploy.sh --db-only          # database + EF Core migrations + demo data on hr-local (after a new migration)
 ./deploy/deploy.sh                    # everything: database, roles, vhost, images, containers shipment (:5400) and shipment-runner
 ./deploy/remove.sh                    # frees port 5400 before dotnet run (the database stays)
-dotnet run --project apps/Shipment.Api      # host on :5400 (user-secrets written by deploy.sh)
+dotnet run --project apps/Shipment.Web      # host on :5400 (user-secrets written by deploy.sh)
 dotnet run --project apps/Shipment.Runner   # runner (appsettings.Development.json: hr-local through 127.0.0.1)
 dotnet ef migrations add <Name> --project libs/Shipment.Persistence --output-dir Migrations   # after a model change
 
@@ -52,8 +52,8 @@ build and test settings.
   (`Guid.CreateVersion7()`, ADR 0009). Refusals: `Error.Validation` 400, `NotFound` 404, `Conflict` 409; the page shows
   `error.Message`.
 - **No tenants** (ADR 0004); everyone is an admin, sign-in with a username, e-mail for notifications (ADR 0006).
-- **Look** (ADR 0005): Ambit's tokens on Tailwind v4 (`apps/Shipment.Api/Styles/app.css` → `wwwroot/css/app.css`,
-  committed; `npm install` once in `apps/Shipment.Api`). Icons: add to `tools/generate-icons.py`, run it.
+- **Look** (ADR 0005): Ambit's tokens on Tailwind v4 (`apps/Shipment.Web/Styles/app.css` → `wwwroot/css/app.css`,
+  committed; `npm install` once in `apps/Shipment.Web`). Icons: add to `tools/generate-icons.py`, run it.
 - **Database**: same schemas and snake_case columns as before (identity, crm, catalog, carriers, compliance, ordering,
   dispatch, tracking, billing, messaging, wolverine); enums as snake_case strings; `xmin` as the row version
   (`Saving.Expect`), `Saving.SaveAsync` turns races into 409; roles and grants in the migration `AccessRoles`; demo
