@@ -296,7 +296,7 @@ dotnet ef migrations add <Name> --project libs/Shipment.Persistence --output-dir
 ## Status
 
 [Specs](docs/specs/README.md) 001-006 are done: partners, the catalog, the map, couriers, compliance, orders and picking, dispatch, tracking,
-billing and tips. Next is [**007, e-mails**](docs/specs/007-customer-emails.md) to customers (MailPit) for the `notifications` context.
+billing and tips. [007, e-mails to customers](docs/specs/007-customer-emails.md), was rejected and will not be built.
 
 ## License
 

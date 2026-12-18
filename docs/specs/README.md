@@ -11,7 +11,7 @@ understand or change the product.
 | [004 Dispatch](004-dispatch.md) | dispatch | done | `./verify dispatch` |
 | [005 Tracking](005-tracking.md) | tracking | done | `./verify tracking` |
 | [006 Billing and tips](006-billing.md) | billing | done | `./verify billing` |
-| [007 E-mails to customers](007-customer-emails.md) | notifications | draft | `./verify emails` (templates only) |
+| [007 E-mails to customers](007-customer-emails.md) | notifications | rejected | - |
 
 ## How the documents share the work
 
@@ -33,4 +33,5 @@ understand or change the product.
    domain changed, `docs/domain.md`.
 
 A later change of a finished feature changes its spec in the same commit. A decision with alternatives is an ADR, and
-the spec links to it. Numbers are never reused.
+the spec links to it. Numbers are never reused: a spec the author decides not to build stays here as `rejected`, with
+the date.

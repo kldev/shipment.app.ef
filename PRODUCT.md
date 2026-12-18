@@ -17,7 +17,7 @@ This file says why and what for; each feature has its spec in [`docs/specs/`](do
 2. **Missing stock never costs the customer.**
    Done when: a line marked missing at picking is not charged, a refund is recorded and the customer gets an e-mail
    (MailPit) with what was delivered and what was refunded. `./verify ordering`, `./verify billing`
-   The charge and the refund work; the e-mail is spec 007.
+   The charge and the refund work; the e-mail will not be built (spec 007, rejected).
 3. **Bounded contexts stay apart inside one process and one database.**
    Done when: each context has its own slices and schema, reactions upwards go only through the outbox and the
    runner. `./verify schema`
@@ -49,7 +49,7 @@ Not yet:
 | D4 | One operator, no tenants (ADR 0004) | one city's operator | a second operator |
 | D5 | Ambit's look on Tailwind (ADR 0005) | the author's product family | - |
 | D6 | Username sign-in, admins only, e-mail for notifications (ADR 0006) | the admin plays every role in the demo | couriers or partners sign in |
-| D7 | Outbox → runner → the reacting slice for reactions across contexts; e-mails to MailPit (ADR 0007) | a lower module never reads a higher one | - |
+| D7 | Outbox → runner → the reacting slice for reactions across contexts (ADR 0007) | a lower module never reads a higher one | - |
 | D8 | Bounded contexts = modules of one database (ADR 0008) | CodeOpinion's boundaries without the services | - |
 | D9 | Ids from the client (ADR 0009) | retries, one id across contexts | - |
 | D10 | Query composition on the page (ADR 0010) | each card owned by its context | - |
@@ -68,4 +68,4 @@ Under them, without a spec of their own:
 - `deploy/deploy.sh` on `hr-local`, and tests on PostgreSQL 18 (`./verify`);
 - the demo data of Kraków: 6 partners, 8 pickup points, 98 products, 12 customers, 10 couriers with documents.
 
-Next: [007 e-mails to customers](docs/specs/007-customer-emails.md), a draft to approve.
+Not built: [007 e-mails to customers](docs/specs/007-customer-emails.md), rejected on 2026-12-18. No next spec is planned.

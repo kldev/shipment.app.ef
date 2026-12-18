@@ -13,7 +13,7 @@ of the person's request: billing a delivered order, refunding missing items, e-m
   the change itself, as a row of `messaging.outbox_messages` (the payload carries ids, never secrets).
 - `apps/Shipment.Runner` relays the outbox to Wolverine on RabbitMQ (queue `shipment-runner`, vhost `shipment`);
   a handler calls the slice of the context that reacts, idempotently (the event id is the key).
-- E-mails (spec 007, not built yet) go from the runner over SMTP to the stack's MailPit (`mailpit:1025`, inbox on 8025).
+- E-mails would go from the runner over SMTP to the stack's MailPit; spec 007 was rejected (2026-12-18), so none are sent.
 - Message types live in `libs/Shipment.Messaging.Contracts` (`OutboxMessageTypes`), added with the spec that needs
   them.
 
