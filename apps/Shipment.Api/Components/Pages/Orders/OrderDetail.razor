@@ -1,6 +1,8 @@
 @page "/orders/{Id:guid}"
-@inject OrderingService Ordering
-@inject DispatchService Dispatch
+@inject GetOrder.Handler GetOrderHandler
+@inject ListOrderLines.Handler ListOrderLinesHandler
+@inject ListShipments.Handler ListShipmentsHandler
+@inject CancelOrder.Handler CancelOrderHandler
 
 <PageTitle>@(_order?.Code ?? "Order") · Shipment</PageTitle>
 
@@ -214,15 +216,15 @@ else
 
     private async Task LoadAsync()
     {
-        _order = await Ordering.GetOrderAsync(Id);
+        _order = await GetOrderHandler.Handle(Id);
         if (_order is null)
         {
             _error = "Order not found.";
             return;
         }
-        _lines = await Ordering.ListLinesAsync(Id);
+        _lines = await ListOrderLinesHandler.Handle(Id);
         // The shipment is dispatch's (ADR 0010).
-        _shipment = (await Dispatch.ListShipmentsAsync(new ShipmentFilter(OrderId: Id))).FirstOrDefault();
+        _shipment = (await ListShipmentsHandler.Handle(new ListShipments.Filter(OrderId: Id))).FirstOrDefault();
         _markers =
         [
             new MapMarker(_order.PickupLatitude, _order.PickupLongitude, $"{_order.PartnerName} - {_order.PickupPointName}"),
@@ -234,7 +236,7 @@ else
     {
         _saving = true;
         _cancelError = null;
-        var result = await Ordering.CancelAsync(new CancelOrder(Id, _reason, _order!.RowVersion));
+        var result = await CancelOrderHandler.Handle(new CancelOrder.Command(Id, _reason, _order!.RowVersion));
         _saving = false;
         if (result.Error is { } error)
         {

@@ -1,6 +1,7 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json.Nodes;
-using Shipment.Api.Endpoints;
+using Shipment.Application.Http;
 using Shipment.Domain.Common;
 
 namespace Shipment.Tests;
@@ -33,7 +34,7 @@ public sealed class ComplianceGapTests(ApiFixture api)
                 courierId,
                 kind,
                 number,
-                validUntil = validUntil.ToString("yyyy-MM-dd"),
+                validUntil = validUntil.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             }
         );
         return saved;
@@ -134,7 +135,7 @@ public sealed class ComplianceGapTests(ApiFixture api)
         );
         // The expired one is behind us: the next expiry is a valid document's.
         Assert.Equal(
-            Today.AddYears(1).ToString("yyyy-MM-dd"),
+            Today.AddYears(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             clearance["nextExpiry"]!.GetValue<string>()
         );
     }

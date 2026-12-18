@@ -1,5 +1,5 @@
 @page "/partners"
-@inject CrmService Crm
+@inject ListPartners.Handler ListPartnersHandler
 @inject NavigationManager Navigation
 
 <PageTitle>Partners · Shipment</PageTitle>
@@ -73,5 +73,5 @@ else if (_partners is not null)
     private PartnerKind? _kind;
     private bool _creating;
 
-    protected override async Task OnInitializedAsync() => _partners = await Crm.ListPartnersAsync();
+    protected override async Task OnInitializedAsync() => _partners = await ListPartnersHandler.Handle();
 }

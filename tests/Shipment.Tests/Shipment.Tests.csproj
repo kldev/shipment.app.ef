@@ -10,6 +10,7 @@
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../../libs/Shipment.Emails/Shipment.Emails.csproj" />
     <ProjectReference Include="../../apps/Shipment.Api/Shipment.Api.csproj" />
     <ProjectReference Include="../../apps/Shipment.DbMigrator/Shipment.DbMigrator.csproj" />
   </ItemGroup>

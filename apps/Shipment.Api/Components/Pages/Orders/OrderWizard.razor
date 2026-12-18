@@ -1,9 +1,13 @@
 @* A new order, step by step (the admin acts for the customer, ADR 0006): customer -> address -> partner -> pickup
    point -> products -> summary. The order's id is made once per wizard (ADR 0009), so placing it again after a lost
-   answer returns the same order. Prices, the address and the fee are copied by OrderingService.PlaceAsync. *@
-@inject CrmService Crm
-@inject CatalogService Catalog
-@inject OrderingService Ordering
+   answer returns the same order. Prices, the address and the fee are copied by the PlaceOrder slice. *@
+@inject ListCustomers.Handler ListCustomersHandler
+@inject ListPartners.Handler ListPartnersHandler
+@inject ListCustomerAddresses.Handler ListCustomerAddressesHandler
+@inject ListPickupPoints.Handler ListPickupPointsHandler
+@inject ListProducts.Handler ListProductsHandler
+@inject GetQuote.Handler GetQuoteHandler
+@inject PlaceOrder.Handler PlaceOrderHandler
 
 <Modal Title="New order" Description="@Steps[_step]" Wide="true" OnClose="OnClose">
     <ol class="mb-5 flex flex-wrap gap-1.5 text-xs">
@@ -298,8 +302,8 @@
 
     protected override async Task OnInitializedAsync()
     {
-        _customers = (await Crm.ListCustomersAsync()).ToList();
-        _partners = (await Crm.ListPartnersAsync())
+        _customers = (await ListCustomersHandler.Handle()).ToList();
+        _partners = (await ListPartnersHandler.Handle())
             .Where(p => p is { Status: PartnerStatus.Active, ActivePickupPoints: > 0 })
             .ToList();
     }
@@ -312,7 +316,7 @@
             _customer = customer;
             _address = null;
             _point = null;
-            _addresses = await Crm.ListAddressesAsync(customer.Id);
+            _addresses = await ListCustomerAddressesHandler.Handle(customer.Id);
             _address = _addresses.FirstOrDefault(a => a.IsDefault);
         }
         _step = 1;
@@ -340,8 +344,8 @@
             _partner = partner;
             _point = null;
             _quantities.Clear();
-            _points = (await Crm.ListPickupPointsAsync(partner.Id, PickupPointStatus.Active)).ToList();
-            _products = await Catalog.ListProductsAsync(partner.Id, listedAvailable: true);
+            _points = (await ListPickupPointsHandler.Handle(partner.Id, PickupPointStatus.Active)).ToList();
+            _products = await ListProductsHandler.Handle(partner.Id, listedAvailable: true);
             await QuoteAsync();
         }
         _step = 3;
@@ -353,7 +357,7 @@
         var quotes = new Dictionary<Guid, QuoteRow>();
         if (_address is not null)
             foreach (var point in _points)
-                if (await Ordering.QuoteAsync(point.Id, _address.Id) is { } quote)
+                if (await GetQuoteHandler.Handle(point.Id, _address.Id) is { } quote)
                     quotes[point.Id] = quote;
         _quotes = quotes;
         _points = _points.OrderBy(p => _quotes.GetValueOrDefault(p.Id)?.DistanceM ?? int.MaxValue).ToList();
@@ -374,13 +378,13 @@
             return;
         _placing = true;
         _error = null;
-        var result = await Ordering.PlaceAsync(
-            new PlaceOrder(
+        var result = await PlaceOrderHandler.Handle(
+            new PlaceOrder.Command(
                 _newId,
                 _customer.Id,
                 _address.Id,
                 _point.Id,
-                Chosen.Select(c => new LineInput(c.Product.Id, c.Quantity)).ToList(),
+                Chosen.Select(c => new PlaceOrder.Line(c.Product.Id, c.Quantity)).ToList(),
                 _tipPercent
             )
         );

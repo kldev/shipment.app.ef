@@ -38,6 +38,8 @@ public sealed record OrderEmailModel(
 /// <summary>
 /// Liquid e-mail templates embedded in the assembly (Templates): an HTML version, HTML-encoded, and a
 /// plain text one. Partials ({% include 'header' %}) come from the same embedded folder. Each template is parsed once.
+/// A partial must not be named like a member of the model: Liquid passes the variable of that name to it and renders
+/// the partial once per item of a list.
 /// </summary>
 public sealed class EmailTemplates
 {
@@ -53,10 +55,11 @@ public sealed class EmailTemplates
 
     public EmailTemplates()
     {
-        _options = new TemplateOptions { FileProvider = _files };
-        // Only registered model types are readable from a template - nothing else leaks into an e-mail by accident.
-        _options.MemberAccessStrategy.Register<OrderEmailModel>();
-        _options.MemberAccessStrategy.Register<OrderEmailLine>();
+        var builder = new TemplateOptionsBuilder().WithFileProvider(
+            new FileProviderTemplateFileProvider(_files)
+        );
+        EmailModels.Register(builder);
+        _options = builder.Build();
     }
 
     public async Task<(string Html, string Text)> RenderAsync<TModel>(string name, TModel model)
@@ -93,6 +96,14 @@ public sealed class EmailTemplates
                 $"E-mail template '{path}' does not parse: {error}"
             );
     }
+}
+
+/// <summary>Generated readers of the model types the templates use, instead of reflection.</summary>
+internal static partial class EmailModels
+{
+    [FluidRegister(typeof(OrderEmailModel))]
+    [FluidRegister(typeof(OrderEmailLine))]
+    internal static partial void Register(TemplateOptionsBuilder builder);
 }
 
 /// <summary>The customer's e-mails: the template of each kind and its subject.</summary>

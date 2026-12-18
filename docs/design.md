@@ -3,32 +3,32 @@
 ## Repository
 
 ```text
-apps/Shipment.Api/          host: Blazor (Components/) on the application services, REST API (Endpoints/), /auth,
-                            OpenAPI + Scalar, health
-apps/Shipment.Runner/       runner: outbox relay, Wolverine on RabbitMQ, handlers over the application services
+apps/Shipment.Api/          host: Blazor (Components/) on the slices' handlers, the REST API of the slices, /auth,
+                            OpenAPI + Scalar, health; Program.cs lists the areas, the code is in Startup/
+apps/Shipment.Runner/       runner: outbox relay, Wolverine on RabbitMQ, handlers over the slices
 apps/Shipment.DbMigrator/   prepare | migrate [--seed] | finish (migrator role, database, EF Core migrations, demo
                             data in Seed/, logins, the accounts' password)
 libs/Shipment.Domain/       entities and rules per bounded context, Result/Error, operator time, distance
 libs/Shipment.Persistence/  ShipmentDbContext, configurations, Migrations/, save helpers
-libs/Shipment.Application/  one service per bounded context: commands and queries
+libs/Shipment.Application/  vertical slices: <Context>/<VerbNoun>.cs = input, endpoint and handler
 libs/                       Geo, Messaging.Contracts, Observability(.AspNetCore), Emails
-tests/Shipment.Tests/       HTTP and service tests of the host on a real database (groups: ./verify <group>)
+tests/Shipment.Tests/       HTTP and handler tests of the host on a real database (groups: ./verify <group>)
 deploy/                     deploy.sh / remove.sh on the shared stack hr-local
 docs/                       domain, design, ADRs, screens
 ```
 
-## A request (ADR 0013)
+## A request (ADR 0013, 0014)
 
 1. The browser holds the session cookie `shipment.auth` (8 h, `Session__Lifetime`).
-2. A Blazor page calls an application service in process (`CrmService.UpdatePartnerAsync(...)`). The circuit's user is
+2. A Blazor page calls a slice's handler in process (`UpdatePartner.Handler`). The circuit's user is
    the actor (`CurrentActor`, set by a `CircuitHandler`); an API request's user is the request's.
-3. The service makes a short `ShipmentDbContext` (scoped factory), loads the aggregate, checks the row version the
+3. The handler makes a short `ShipmentDbContext` (scoped factory), loads the aggregate, checks the row version the
    client read, lets the domain change it and saves once - with the outbox messages of the change.
 4. A refusal is a `Result` with an `Error`: `Validation` → 400, `NotFound` → 404, `Conflict` → 409 (stale row version,
    id used by something else, wrong state). The page shows the message; the API returns ProblemDetails with it as
    `detail`. A race that EF catches at save (xmin moved, unique key taken) is a 409 too.
-5. The REST API (`/api/v1/...`, constants in `Endpoints/ApiRoutes.cs`, one `IEndpointGroup` per context) is the same
-   services behind Minimal API endpoints; `/openapi/v1.json` describes it.
+5. The REST API (`/api/v1/...`, constants in `Http/ApiRoutes.cs`, one `IEndpointGroup` per context) is the same
+   handlers behind Minimal API endpoints, each next to its handler; `/openapi/v1.json` describes it.
 
 ## Database roles
 
@@ -48,14 +48,14 @@ The EF model uses one schema per module with snake_case tables and columns, so t
 sizes as `S`/`M`/`L`/`XL`, money as bigint grosze, coordinates `numeric(9,6)`, `xmin` as the row version. Codes come
 from sequences (`ORD-104001`, `SHP-204001`). The ledger (`billing.entries`) is append-only: a trigger refuses UPDATE
 and DELETE, and partial unique indexes keep one entry of a kind per order (one refund per missing line). CHECK constraints
-(`CheckConstraints` migration, `Mapping.Check`) hold the enum values, ranges and state consistency.
+(`Mapping.Check`) hold the enum values, ranges and state consistency.
 
 New column or table: change the entity and its configuration, `dotnet ef migrations add <Name> --project
 libs/Shipment.Persistence --output-dir Migrations`, review the generated SQL, `./deploy/deploy.sh --db-only`.
 
 ## Refusals
 
-Messages are English sentences for people, written once in the domain or the service and shown as they are. The kind
+Messages are English sentences for people, written once in the domain or the handler and shown as they are. The kind
 decides the status; there are no numeric codes.
 
 ## Map

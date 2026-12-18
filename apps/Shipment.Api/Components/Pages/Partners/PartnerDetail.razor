@@ -1,6 +1,9 @@
 @page "/partners/{Id:guid}"
-@inject CrmService Crm
-@inject CatalogService Catalog
+@inject GetPartner.Handler GetPartnerHandler
+@inject ListPickupPoints.Handler ListPickupPointsHandler
+@inject ListProducts.Handler ListProductsHandler
+@inject ListCategories.Handler ListCategoriesHandler
+@inject SetProductListed.Handler SetProductListedHandler
 
 <PageTitle>@(_partner?.Name ?? "Partner") · Shipment</PageTitle>
 
@@ -195,13 +198,13 @@ else
 
     private async Task LoadAsync()
     {
-        _partner = await Crm.GetPartnerAsync(Id);
+        _partner = await GetPartnerHandler.Handle(Id);
         if (_partner is null)
         {
             _error = "Partner not found.";
             return;
         }
-        _points = await Crm.ListPickupPointsAsync(Id);
+        _points = await ListPickupPointsHandler.Handle(Id);
         _pointMarkers = _points
             .Select(p => new MapMarker(
                 p.Latitude,
@@ -211,8 +214,8 @@ else
                 $"{p.Name}\n{p.AddressLine}\n{Labels.Clock(p.OpensMinute)} - {Labels.Clock(p.ClosesMinute)}"
             ))
             .ToList();
-        _products = await Catalog.ListProductsAsync(Id);
-        _categories = await Catalog.ListCategoriesAsync(Id);
+        _products = await ListProductsHandler.Handle(Id);
+        _categories = await ListCategoriesHandler.Handle(Id);
     }
 
     private async Task SavedAsync()
@@ -224,9 +227,9 @@ else
     private async Task ToggleListedAsync(ProductRow product)
     {
         _error = null;
-        var result = await Catalog.SetListedAsync(new SetProductListed(product.Id, !product.ListedAvailable, product.RowVersion));
+        var result = await SetProductListedHandler.Handle(new SetProductListed.Command(product.Id, !product.ListedAvailable, product.RowVersion));
         _error = result.Error?.Message;
-        _products = await Catalog.ListProductsAsync(Id);
-        _categories = await Catalog.ListCategoriesAsync(Id);
+        _products = await ListProductsHandler.Handle(Id);
+        _categories = await ListCategoriesHandler.Handle(Id);
     }
 }

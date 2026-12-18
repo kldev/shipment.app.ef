@@ -1,6 +1,6 @@
 @page "/tracking"
 @implements IAsyncDisposable
-@inject TrackingService Tracking
+@inject ListTracking.Handler ListTrackingHandler
 
 @* Every shipment on its way on one map, refreshed by a timer (no push from the database): couriers where their last
    position is, the legs still ahead, late ones first in the list. *@
@@ -109,7 +109,7 @@
     {
         try
         {
-            var all = await Tracking.ListTrackingAsync();
+            var all = await ListTrackingHandler.Handle();
             _moving = all.Where(t => OnTheWay.Contains(t.Status)).OrderByDescending(t => t.Late).ThenBy(t => t.EtaAt).ToList();
             _markers =
             [

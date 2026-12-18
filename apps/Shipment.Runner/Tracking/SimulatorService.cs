@@ -43,14 +43,15 @@ internal sealed class SimulatorService(
     private async Task StepAllAsync(CancellationToken ct)
     {
         await using var scope = scopes.CreateAsyncScope();
-        var tracking = scope.ServiceProvider.GetRequiredService<TrackingService>();
-        var carriers = scope.ServiceProvider.GetRequiredService<CarriersService>();
-        foreach (var step in await tracking.SimulationDueAsync(ct))
+        var due = scope.ServiceProvider.GetRequiredService<ListSimulationSteps.Handler>();
+        var recordPing = scope.ServiceProvider.GetRequiredService<RecordPing.Handler>();
+        var reportPosition = scope.ServiceProvider.GetRequiredService<ReportPosition.Handler>();
+        foreach (var step in await due.Handle(ct))
         {
             var (next, point) = GeoLine
                 .Parse(step.Line)
                 .Step(step.LegDistanceM, step.TravelledM, options.Value.StepMetres);
-            await tracking.RecordPingAsync(
+            await recordPing.Handle(
                 step.ShipmentId,
                 step.Leg,
                 next,
@@ -58,7 +59,7 @@ internal sealed class SimulatorService(
                 (decimal)point.Longitude,
                 ct
             );
-            await carriers.ReportPositionAsync(
+            await reportPosition.Handle(
                 step.CourierId,
                 (decimal)point.Latitude,
                 (decimal)point.Longitude,

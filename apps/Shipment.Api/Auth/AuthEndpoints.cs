@@ -14,51 +14,49 @@ namespace Shipment.Api.Auth;
 /// </summary>
 public static class AuthEndpoints
 {
-    public static IEndpointRouteBuilder MapAuth(this IEndpointRouteBuilder app)
+    public const string SignInRateLimit = "sign-in";
+
+    extension(IEndpointRouteBuilder app)
     {
-        // The sign-in form and its redirects are not part of the REST API.
-        app = app.MapGroup("").ExcludeFromDescription();
-        app.MapPost("/auth/login", LoginAsync)
-            .AllowAnonymous()
-            .DisableAntiforgery()
-            .RequireRateLimiting(AuthSetup.SignInRateLimit);
-        app.MapPost("/auth/demo-login", DemoLoginAsync)
-            .AllowAnonymous()
-            .DisableAntiforgery()
-            .RequireRateLimiting(AuthSetup.SignInRateLimit);
-        app.MapPost(
-                "/auth/logout",
-                async (HttpContext http) =>
+        public void MapAuth()
+        {
+            // The sign-in form and its redirects are not part of the REST API.
+            app = app.MapGroup("").ExcludeFromDescription();
+            app.MapPost("/auth/login", LoginAsync)
+                .AllowAnonymous()
+                .DisableAntiforgery()
+                .RequireRateLimiting(SignInRateLimit);
+            app.MapPost("/auth/demo-login", DemoLoginAsync)
+                .AllowAnonymous()
+                .DisableAntiforgery()
+                .RequireRateLimiting(SignInRateLimit);
+            app.MapPost("/auth/logout", async (HttpContext http) =>
                 {
                     await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
                     return Results.LocalRedirect("/sign-in");
-                }
-            )
-            .AllowAnonymous()
-            .DisableAntiforgery();
-        // The session ended while a page was open: sign in again.
-        app.MapGet(
-                "/auth/session-expired",
-                async (HttpContext http) =>
+                })
+                .AllowAnonymous()
+                .DisableAntiforgery();
+            // The session ended while a page was open: sign in again.
+            app.MapGet("/auth/session-expired", async (HttpContext http) =>
                 {
                     await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
                     return Results.LocalRedirect("/sign-in?error=expired");
-                }
-            )
-            .AllowAnonymous();
-        return app;
+                })
+                .AllowAnonymous();
+        }
     }
 
     private static async Task<IResult> LoginAsync(
         HttpContext http,
-        PlatformService platform,
+        VerifySignIn.Handler verify,
         IOptions<SessionOptions> session,
         CancellationToken ct
     )
     {
         var form = await http.Request.ReadFormAsync(ct);
         var returnUrl = LocalUrl(form["returnUrl"]);
-        var (user, failure) = await platform.VerifyAsync(form["username"], form["password"], ct);
+        var (user, failure) = await verify.Handle(form["username"], form["password"], ct);
         if (user is null)
         {
             var error = failure == SignInFailure.Inactive ? "inactive" : "invalid";
@@ -77,7 +75,7 @@ public static class AuthEndpoints
     /// </summary>
     private static async Task<IResult> DemoLoginAsync(
         HttpContext http,
-        PlatformService platform,
+        FindDemoUser.Handler demoUser,
         IOptions<SessionOptions> session,
         IOptions<DemoSignInOptions> demo,
         ILogger<DemoSignInOptions> logger,
@@ -88,7 +86,7 @@ public static class AuthEndpoints
             return Results.NotFound();
         var form = await http.Request.ReadFormAsync(ct);
         var returnUrl = LocalUrl(form["returnUrl"]);
-        var user = await platform.FindActiveAsync(demo.Value.Username, ct);
+        var user = await demoUser.Handle(demo.Value.Username, ct);
         if (user is null)
             return Results.LocalRedirect(
                 $"/sign-in?error=demo&returnUrl={Uri.EscapeDataString(returnUrl)}"

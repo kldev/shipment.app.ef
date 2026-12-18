@@ -16,14 +16,15 @@ namespace Shipment.Runner.Tracking;
 // Found by Wolverine (a public class with Handle in the runner's assembly).
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class RouteFetchHandler(
-    TrackingService tracking,
+    GetRouteRequest.Handler getRouteRequest,
+    SetRoute.Handler setRoute,
     OsrmClient osrm,
     ILogger<RouteFetchHandler> logger
 )
 {
     public async Task Handle(CourierAssigned message, CancellationToken ct)
     {
-        var request = await tracking.RouteRequestAsync(message.ShipmentId, ct);
+        var request = await getRouteRequest.Handle(message.ShipmentId, ct);
         if (request is null)
         {
             logger.LogInformation(
@@ -73,8 +74,8 @@ public sealed class RouteFetchHandler(
         }
 
         (
-            await tracking.SetRouteAsync(
-                new SetRoute(
+            await setRoute.Handle(
+                new SetRoute.Command(
                     message.ShipmentId,
                     request.CourierId,
                     request.Profile,

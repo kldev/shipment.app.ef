@@ -8,8 +8,11 @@ public static class RunnerHealth
 {
     public const string Ready = "ready";
 
-    public static IHealthChecksBuilder AddRunnerChecks(this IHealthChecksBuilder checks) =>
-        checks.AddCheck<PostgresCheck>("postgres", tags: [Ready]);
+    extension(IHealthChecksBuilder checks)
+    {
+        public IHealthChecksBuilder AddRunnerChecks() =>
+            checks.AddCheck<PostgresCheck>("postgres", tags: [Ready]);
+    }
 
     private sealed class PostgresCheck(NpgsqlDataSource db) : IHealthCheck
     {

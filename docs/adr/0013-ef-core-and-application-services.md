@@ -1,6 +1,6 @@
 # 0013. Logic in C# on EF Core, a hand-written REST API
 
-Status: accepted (2026-11-01)
+Status: accepted (2026-11-01); "one service per bounded context" is replaced by slices in ADR 0014
 
 ## Context
 
@@ -28,7 +28,7 @@ compiler and the tests see them, a designed REST API, and one database engine (P
 - **Schema**: `identity`, `crm`, `catalog`, `carriers`, `compliance`, `ordering`, `dispatch`, `tracking`, `billing`,
   `messaging`, plus `wolverine` owned by the runner's role. The migration `AccessRoles` creates `shipment_api` and
   `shipment_runner` (NOLOGIN; DML on the modules' tables, read-only reference data, no UPDATE/DELETE on the ledger)
-  and the ledger's append-only trigger. The migration `CheckConstraints` adds CHECKs (enum values, ranges, the
+  and the ledger's append-only trigger. The tables have CHECKs (enum values, ranges, the
   consistency of states), so the database refuses what the domain would. The migrator owns everything.
 - **Refusals**: `Error(Kind, Message)` - `Validation` 400, `NotFound` 404, `Conflict` 409 (stale row version,
   conflicting id, wrong state), with plain English messages.

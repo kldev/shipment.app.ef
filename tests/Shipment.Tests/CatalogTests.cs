@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text.Json.Nodes;
-using Shipment.Api.Endpoints;
+using Shipment.Application.Http;
 
 namespace Shipment.Tests;
 
@@ -33,9 +33,8 @@ public sealed class CatalogTests(ApiFixture api)
         Guid id
     ) =>
         Assert
-            .Single(
-                await admin.ListAsync($"{ApiRoutes.Products}?partnerId={partnerId}"),
-                p => p!["id"]!.GetValue<Guid>() == id
+            .Single(await admin.ListAsync($"{ApiRoutes.Products}?partnerId={partnerId}"), p =>
+                p!["id"]!.GetValue<Guid>() == id
             )!
             .AsObject();
 

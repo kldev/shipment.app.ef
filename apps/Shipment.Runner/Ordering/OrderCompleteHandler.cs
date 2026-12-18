@@ -13,15 +13,15 @@ namespace Shipment.Runner.Ordering;
 /// </summary>
 // Found by Wolverine (a public class with Handle in the runner's assembly).
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed class OrderCompleteHandler(OrderingService ordering)
+public sealed class OrderCompleteHandler(CompleteOrder.Handler completeOrder)
 {
     public async Task Handle(ShipmentStatusChanged message, CancellationToken ct)
     {
         var delivered = message.Status == Wire.Name(ShipmentStatus.Delivered);
         if (!delivered && message.Status != Wire.Name(ShipmentStatus.Failed))
             return;
-        (
-            await ordering.CompleteAsync(message.OrderId, delivered, message.Reason, ct)
-        ).ThrowIfFailed("Complete order");
+        (await completeOrder.Handle(message.OrderId, delivered, message.Reason, ct)).ThrowIfFailed(
+            "Complete order"
+        );
     }
 }

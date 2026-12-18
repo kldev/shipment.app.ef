@@ -1,6 +1,7 @@
 @* Create or edit a pickup point; the place is picked by a click on the map (or typed). The id of a new one is made
    here (ADR 0009). *@
-@inject CrmService Crm
+@inject CreatePickupPoint.Handler CreatePickupPointHandler
+@inject UpdatePickupPoint.Handler UpdatePickupPointHandler
 
 <Modal Title="@(Point is null ? "New pickup point" : "Edit pickup point")" Wide="true" OnClose="OnClose">
     <form class="grid gap-5 lg:grid-cols-2" @onsubmit="SaveAsync" @onsubmit:preventDefault="true">
@@ -121,11 +122,11 @@
         var closes = _closes == new TimeOnly(23, 59) ? 1440 : Labels.FromTime(_closes);
         var opens = Labels.FromTime(_opens);
         var result = Point is null
-            ? await Crm.CreatePickupPointAsync(
-                new CreatePickupPoint(_newId, PartnerId, _name, _addressLine, _city, _postcode, latitude, longitude, opens, closes)
+            ? await CreatePickupPointHandler.Handle(
+                new CreatePickupPoint.Command(_newId, PartnerId, _name, _addressLine, _city, _postcode, latitude, longitude, opens, closes)
             )
-            : await Crm.UpdatePickupPointAsync(
-                new UpdatePickupPoint(
+            : await UpdatePickupPointHandler.Handle(
+                new UpdatePickupPoint.Command(
                     Point.Id,
                     _name,
                     _addressLine,

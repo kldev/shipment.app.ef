@@ -35,7 +35,7 @@ export ConnectionStrings__postgres="Host=localhost;Port=5432;Database=postgres;U
 export Database__Name="$DB" Database__Migrator="$MIGRATOR" Database__MigratorPassword="$MIGRATOR_PASSWORD"
 export Logins__${API_ROLE}="$API_PASSWORD" Logins__${RUNNER_ROLE}="$RUNNER_PASSWORD"
 dotnet build -v q --nologo "$REPO_DIR/apps/Shipment.DbMigrator" >/dev/null
-migrator() { dotnet "$REPO_DIR/apps/Shipment.DbMigrator/bin/Debug/net10.0/Shipment.DbMigrator.dll" "$@"; }
+migrator() { dotnet "$REPO_DIR/apps/Shipment.DbMigrator/bin/Debug/net11.0/Shipment.DbMigrator.dll" "$@"; }
 migrator prepare
 
 migrator migrate --seed

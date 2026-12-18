@@ -11,8 +11,8 @@ namespace Shipment.Runner.Dispatch;
 /// </summary>
 // Found by Wolverine (a public class with Handle in the runner's assembly).
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed class ShipmentCreateHandler(DispatchService dispatch)
+public sealed class ShipmentCreateHandler(CreateShipment.Handler createShipment)
 {
     public async Task Handle(OrderPicked message, CancellationToken ct) =>
-        (await dispatch.CreateForOrderAsync(message.OrderId, ct)).ThrowIfFailed("Create shipment");
+        (await createShipment.Handle(message.OrderId, ct)).ThrowIfFailed("Create shipment");
 }

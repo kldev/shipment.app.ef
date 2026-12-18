@@ -1,5 +1,6 @@
 @* Create or edit a customer. The e-mail is where the notifications go (MailPit locally). *@
-@inject CrmService Crm
+@inject CreateCustomer.Handler CreateCustomerHandler
+@inject UpdateCustomer.Handler UpdateCustomerHandler
 
 <Modal Title="@(Customer is null ? "New customer" : "Edit customer")" OnClose="OnClose">
     <form class="space-y-4" @onsubmit="SaveAsync" @onsubmit:preventDefault="true">
@@ -56,8 +57,8 @@
         _saving = true;
         _error = null;
         var result = Customer is null
-            ? await Crm.CreateCustomerAsync(new CreateCustomer(_newId, _name, _email, _phone))
-            : await Crm.UpdateCustomerAsync(new UpdateCustomer(Customer.Id, _name, _email, _phone, Customer.RowVersion));
+            ? await CreateCustomerHandler.Handle(new CreateCustomer.Command(_newId, _name, _email, _phone))
+            : await UpdateCustomerHandler.Handle(new UpdateCustomer.Command(Customer.Id, _name, _email, _phone, Customer.RowVersion));
         _saving = false;
         if (result.Error is { } error)
             _error = error.Message;

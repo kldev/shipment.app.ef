@@ -1,5 +1,5 @@
 @page "/orders"
-@inject OrderingService Ordering
+@inject ListOrders.Handler ListOrdersHandler
 @inject NavigationManager Navigation
 
 <PageTitle>Orders · Shipment</PageTitle>
@@ -89,7 +89,7 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        _orders = await Ordering.ListOrdersAsync(take: 200);
+        _orders = await ListOrdersHandler.Handle(take: 200);
         _loaded = true;
     }
 }

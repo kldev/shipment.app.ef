@@ -28,7 +28,7 @@ internal sealed class SessionRevalidation(
         if (SessionClaims.UserIdOf(user) is not { } id)
             return false;
         await using var scope = scopes.CreateAsyncScope();
-        var platform = scope.ServiceProvider.GetRequiredService<PlatformService>();
-        return await platform.GetUserAsync(id, cancellationToken) is not null;
+        var account = scope.ServiceProvider.GetRequiredService<GetActiveUser.Handler>();
+        return await account.Handle(id, cancellationToken) is not null;
     }
 }

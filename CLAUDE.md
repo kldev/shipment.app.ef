@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Shipment - a delivery operator's back office like Glovo: a standard .NET 10 project on EF Core and PostgreSQL, Blazor
+Shipment - a delivery operator's back office like Glovo: a standard .NET 11 project on EF Core and PostgreSQL, Blazor
 in one host, with Ambit's look.
 What and why: `PRODUCT.md` (mirrors the SDD project "Shipment" in the DC wiki, http://127.0.0.1:9494/wiki/sdd);
 the domain: `docs/domain.md`; how it is built: `docs/design.md`, `docs/adr/`. **Everything in English**: UI texts,
@@ -28,16 +28,21 @@ Tests: xUnit v3 on Microsoft.Testing.Platform, Testcontainers (PostgreSQL 18; th
 `-- --filter-class Shipment.Tests.<Class>`); before a commit or PR, `./verify all`. The machines have 32 GB: default
 build and test settings.
 
-## Architecture (ADR 0013)
+## Architecture (ADR 0013, 0014)
 
 - **Layers**: `libs/Shipment.Domain` (entities and their rules, `Result`/`Error`) → `libs/Shipment.Persistence`
   (`ShipmentDbContext`, configurations, migrations - the only source of the schema) → `libs/Shipment.Application`
-  (one service per bounded context: commands through the domain, one `SaveChanges` with the outbox rows; queries as
-  `*Row` records). Hosts are thin adapters: no rule in a page, an endpoint or a handler.
-- **Bounded contexts = modules** (ADR 0008, `docs/domain.md`): a service reads its own tables and lower contexts' data;
-  reactions upwards via the outbox (`Outbox.Enqueue`) → runner → the reacting service (ADR 0007).
-- **One host** (ADR 0002): Blazor pages inject the services (no HTTP to itself); the REST API in `Endpoints/`
-  (`IEndpointGroup` per context, routes in `ApiRoutes`, `/api/v1`, OpenAPI `/openapi/v1.json`) calls the same services.
+  (vertical slices). Hosts are thin adapters: no rule in a page, an endpoint or a message handler.
+- **Vertical slices** (ADR 0014): one operation = `libs/Shipment.Application/<Context>/<VerbNoun>.cs` with its
+  `Command`/`Request`/`Filter`, `Map`, endpoint and `Handler : IHandler`; add its `Map` to `<Context>Endpoints`.
+  Commands go through the domain and end in one `SaveChanges` with the outbox rows; queries return `*Row` records.
+  `Shared/` only for what two slices of the context use. A slice never calls another slice's handler. No mediator.
+- **Program.cs** has the blocks `builder { }` and `app { }`, one line per area; the code is in `Startup/`. Extension
+  methods are C# extension blocks (`extension(WebApplicationBuilder builder) { ... }`).
+- **Bounded contexts = modules** (ADR 0008, `docs/domain.md`): a slice reads its own tables and lower contexts' data;
+  reactions upwards via the outbox (`Outbox.Enqueue`) → runner → the reacting slice (ADR 0007).
+- **One host** (ADR 0002): Blazor pages inject the slices' handlers (no HTTP to itself); the REST API
+  (`IEndpointGroup` per context, routes in `ApiRoutes`, `/api/v1`, OpenAPI `/openapi/v1.json`) calls the same handlers.
   Detail pages compose cards per context (ADR 0010); ids for new aggregates come from the page
   (`Guid.CreateVersion7()`, ADR 0009). Refusals: `Error.Validation` 400, `NotFound` 404, `Conflict` 409; the page shows
   `error.Message`.
@@ -51,6 +56,8 @@ build and test settings.
 
 ## Conventions
 
+- C# navigation: the MCP server `cwm-roslyn-navigator` (`.mcp.json`) - find symbols, references and callers with it
+  instead of reading whole files.
 - `TreatWarningsAsErrors`, central package versions (`Directory.Packages.props`), libraries by `ProjectReference`.
 - Husky: pre-commit only = CSharpier + build. No pre-push hook - run `./scripts/inspect-code.sh` yourself before a push.
 - Per module: tests for success, every validation, 409 version, 404; e2e in the browser with screenshots in

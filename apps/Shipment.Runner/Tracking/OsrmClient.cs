@@ -32,8 +32,7 @@ public sealed class OsrmClient(IHttpClientFactory clients, IOptions<OsrmOptions>
             CultureInfo.InvariantCulture,
             $"{path}/route/v1/driving/{from.Longitude},{from.Latitude};{to.Longitude},{to.Latitude}?overview=full&geometries=geojson"
         );
-        using var document =
-            await http.GetFromJsonAsync<JsonDocument>(url, ct)
+        using var document = await http.GetFromJsonAsync<JsonDocument>(url, ct)
             ?? throw new HttpRequestException("OSRM answered nothing.");
         var root = document.RootElement;
         if (root.GetProperty("code").GetString() != "Ok")

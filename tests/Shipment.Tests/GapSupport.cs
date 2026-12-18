@@ -1,7 +1,6 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json.Nodes;
-using Shipment.Api.Endpoints;
+using Shipment.Application.Http;
 
 namespace Shipment.Tests;
 
@@ -10,19 +9,21 @@ internal static class GapCalls
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    public static Task<HttpResponseMessage> SendRawAsync(
-        this HttpClient client,
-        HttpMethod method,
-        string path,
-        object body
-    ) =>
-        client.SendAsync(
-            new HttpRequestMessage(method, path) { Content = JsonContent.Create(body) },
-            Ct
-        );
+    extension(HttpClient client)
+    {
+        public Task<HttpResponseMessage> SendRawAsync(
+            HttpMethod method,
+            string path,
+            object body
+        ) =>
+            client.SendAsync(
+                new HttpRequestMessage(method, path) { Content = JsonContent.Create(body) },
+                Ct
+            );
 
-    public static async Task<HttpStatusCode> GetStatusAsync(this HttpClient client, string path) =>
-        (await client.GetAsync(path, Ct)).StatusCode;
+        public async Task<HttpStatusCode> GetStatusAsync(string path) =>
+            (await client.GetAsync(path, Ct)).StatusCode;
+    }
 
     /// <summary>The statuses of two writes sent at the same time.</summary>
     public static async Task<HttpStatusCode[]> RaceAsync(

@@ -1,35 +1,34 @@
 using JetBrains.Annotations;
-using Shipment.Api;
 using Shipment.Api.Auth;
-using Shipment.Api.Hosting;
-using Shipment.Api.Web;
+using Shipment.Api.Startup.Commands;
+using Shipment.Api.Startup.Pipeline;
+using Shipment.Api.Startup.Services;
 using Shipment.Observability.AspNetCore;
 
 // The aspnet image has no curl: the Docker HEALTHCHECK runs `dotnet Shipment.Api.dll healthcheck`.
 if (args is ["healthcheck"])
-    return await ContainerHealthCheck.RunAsync();
+    return await HealthCheckCommand.RunAsync();
 
 var builder = WebApplication.CreateBuilder(args);
 {
-    // Serilog (levels in the "Serilog" section) and OpenTelemetry; exported only with OTEL_EXPORTER_OTLP_ENDPOINT.
     builder.AddShipmentWebObservability("shipment-api");
-    builder.Services.AddProblemDetails();
     builder.AddReverseProxy();
-    builder.AddShipmentDatabase();
-    builder.AddShipmentAuth();
-    builder.AddShipmentDataProtection();
-    builder.AddShipmentApi();
-    builder.AddShipmentHealthChecks();
-    builder.AddShipmentFront();
+    builder.AddDatabaseAndHandlers();
+    builder.AddAuth();
+    builder.AddSessionKeys();
+    builder.AddJson();
+    builder.AddApiDocs();
+    builder.AddHealth();
+    builder.AddFront();
 }
 
 var app = builder.Build();
 {
-    app.UseShipmentPipeline();
-    app.MapShipmentApi();
+    app.UseRequestPipeline();
+    app.MapApi();
     app.MapAuth();
-    app.MapShipmentHealthChecks();
-    app.MapShipmentFront();
+    app.MapHealth();
+    app.MapFront();
 }
 
 await app.RunAsync();

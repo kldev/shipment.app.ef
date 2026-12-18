@@ -1,6 +1,7 @@
 @* Assign a shipment: the proposals of dispatch (available, cleared, a vehicle that carries it, nearest first) next to
-   a map of the pickup point and the couriers. DispatchService checks the choice again - the list may be old. *@
-@inject DispatchService Dispatch
+   a map of the pickup point and the couriers. The AssignCourier slice checks the choice again - the list may be old. *@
+@inject ListProposals.Handler ListProposalsHandler
+@inject Application.Dispatch.AssignCourier.Handler AssignCourierHandler
 
 <Modal Title="@($"Assign {Shipment.Code}")" Description="@Description" Wide="true" OnClose="OnClose">
     <ErrorAlert Message="@_error" />
@@ -79,7 +80,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        _proposals = await Dispatch.ProposalsAsync(Shipment.Id);
+        _proposals = await ListProposalsHandler.Handle(Shipment.Id);
         _chosen = _proposals.FirstOrDefault()?.CourierId;
     }
 
@@ -89,7 +90,7 @@
             return;
         _saving = true;
         _error = null;
-        var result = await Dispatch.AssignAsync(new Application.Dispatch.AssignCourier(Shipment.Id, courierId, Shipment.RowVersion));
+        var result = await AssignCourierHandler.Handle(new Application.Dispatch.AssignCourier.Command(Shipment.Id, courierId, Shipment.RowVersion));
         _saving = false;
         if (result.Error is { } error)
             _error = error.Message;

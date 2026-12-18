@@ -1,6 +1,7 @@
 @* Create or edit a partner in a dialog. A new partner's id is made here (ADR 0009), so a retried save is the same
    partner. *@
-@inject CrmService Crm
+@inject CreatePartner.Handler CreatePartnerHandler
+@inject UpdatePartner.Handler UpdatePartnerHandler
 
 <Modal Title="@(Partner is null ? "New partner" : "Edit partner")" OnClose="OnClose">
     <form class="space-y-4" @onsubmit="SaveAsync" @onsubmit:preventDefault="true">
@@ -81,9 +82,9 @@
         _error = null;
         var bps = (int)Math.Round(_commission * 100);
         var result = Partner is null
-            ? await Crm.CreatePartnerAsync(new CreatePartner(_newId, _partnerCode, _name, _kind, bps))
-            : await Crm.UpdatePartnerAsync(
-                new UpdatePartner(
+            ? await CreatePartnerHandler.Handle(new CreatePartner.Command(_newId, _partnerCode, _name, _kind, bps))
+            : await UpdatePartnerHandler.Handle(
+                new UpdatePartner.Command(
                     Partner.Id,
                     _partnerCode,
                     _name,

@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.Json.Nodes;
-using Shipment.Api.Endpoints;
 using Shipment.Application.Dispatch;
+using Shipment.Application.Http;
 using Shipment.Application.Ordering;
 using Shipment.Domain.Common;
 
@@ -9,7 +9,7 @@ namespace Shipment.Tests;
 
 /// <summary>
 /// Module dispatch: the shipment the runner creates from a packed order, the courier proposals and the assignment,
-/// the lifecycle, and ordering's reaction to its end (spec 004). The runner's part is the application service called
+/// the lifecycle, and ordering's reaction to its end (spec 004). The runner's part is the slice's handler called
 /// without a user, the way its handlers call it.
 /// </summary>
 [Trait("verify", "dispatch")]
@@ -194,8 +194,8 @@ public sealed class DispatchTests(ApiFixture api)
         Guid orderId
     )
     {
-        var created = await api.RunnerAsync<DispatchService, Result>(s =>
-            s.CreateForOrderAsync(orderId, Ct)
+        var created = await api.RunnerAsync<CreateShipment.Handler, Result>(s =>
+            s.Handle(orderId, Ct)
         );
         Assert.True(created.IsSuccess, created.Error?.Message);
         return Assert
@@ -281,8 +281,8 @@ public sealed class DispatchTests(ApiFixture api)
             );
 
     private Task<Result> CompleteAsync(Guid orderId, bool delivered, string? reason) =>
-        api.RunnerAsync<OrderingService, Result>(s =>
-            s.CompleteAsync(orderId, delivered, reason, Ct)
+        api.RunnerAsync<CompleteOrder.Handler, Result>(s =>
+            s.Handle(orderId, delivered, reason, Ct)
         );
 
     [Fact]
@@ -330,8 +330,8 @@ public sealed class DispatchTests(ApiFixture api)
         );
         Assert.True(
             (
-                await api.RunnerAsync<DispatchService, Result>(s =>
-                    s.CreateForOrderAsync(cancelledId, Ct)
+                await api.RunnerAsync<CreateShipment.Handler, Result>(s =>
+                    s.Handle(cancelledId, Ct)
                 )
             ).IsSuccess
         );

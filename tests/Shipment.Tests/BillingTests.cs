@@ -1,8 +1,9 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json.Nodes;
 using Npgsql;
-using Shipment.Api.Endpoints;
 using Shipment.Application.Billing;
+using Shipment.Application.Http;
 using Shipment.Domain.Common;
 
 namespace Shipment.Tests;
@@ -10,7 +11,7 @@ namespace Shipment.Tests;
 /// <summary>
 /// Module billing: the ledger of an order - authorization, capture of the packed goods and the fee, refunds of the
 /// missing lines, full refunds, commission and payout - and its summaries (spec 006). The runner's part is the
-/// application service called with an event id and without a user, as its handlers do.
+/// slice's handler called with an event id and without a user, as its handlers do.
 /// </summary>
 [Trait("verify", "billing")]
 [Collection(ApiCollection.Name)]
@@ -23,25 +24,29 @@ public sealed class BillingTests(ApiFixture api)
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     // The summaries count by the operator's day (Europe/Warsaw).
-    private static string Today => OperatorTime.Today(DateTimeOffset.UtcNow).ToString("yyyy-MM-dd");
+    private static string Today =>
+        OperatorTime
+            .Today(DateTimeOffset.UtcNow)
+            .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-    private async Task BookAsync(Func<BillingService, Task<Result>> reaction)
+    private async Task BookAsync<THandler>(Func<THandler, Task<Result>> reaction)
+        where THandler : notnull
     {
         var result = await api.RunnerAsync(reaction);
         Assert.True(result.IsSuccess, result.Error?.Message);
     }
 
     private Task AuthorizeAsync(Guid eventId, Guid orderId) =>
-        BookAsync(s => s.AuthorizeAsync(eventId, orderId, Ct));
+        BookAsync<AuthorizePayment.Handler>(s => s.Handle(eventId, orderId, Ct));
 
     private Task SettleAsync(Guid eventId, Guid orderId) =>
-        BookAsync(s => s.SettleAsync(eventId, orderId, Ct));
+        BookAsync<SettleOrder.Handler>(s => s.Handle(eventId, orderId, Ct));
 
     private Task RefundAsync(Guid eventId, string messageType, Guid orderId, string reason) =>
-        BookAsync(s => s.RefundAsync(eventId, messageType, orderId, reason, Ct));
+        BookAsync<RefundOrder.Handler>(s => s.Handle(eventId, messageType, orderId, reason, Ct));
 
     private Task SettleDeliveryAsync(Guid eventId, Guid shipmentId) =>
-        BookAsync(s => s.SettleDeliveryAsync(eventId, shipmentId, Ct));
+        BookAsync<SettleDelivery.Handler>(s => s.Handle(eventId, shipmentId, Ct));
 
     private static async Task<List<JsonObject>> EntriesAsync(HttpClient admin, Guid orderId) =>
         (await admin.ListAsync($"{ApiRoutes.BillingEntries}?orderId={orderId}"))

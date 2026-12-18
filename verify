@@ -19,7 +19,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-groups=(domain schema platform crm catalog carriers compliance ordering dispatch tracking billing web)
+groups=(domain schema platform crm catalog carriers compliance ordering dispatch tracking billing web emails)
 
 usage() {
   echo "usage: ./verify <$(IFS='|'; echo "${groups[*]}")|all>" >&2

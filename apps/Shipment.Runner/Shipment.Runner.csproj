@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <!-- The runner (ADR 0007): what Shipment does after the request - hands messaging.outbox_messages on to RabbitMQ through
-       Wolverine and handles them by calling the reacting module's application service. Web SDK only for /health and
+       Wolverine and handles them by calling the reacting module's slice. Web SDK only for /health and
        /health/ready; no other endpoint. -->
   <ItemGroup>
     <PackageReference Include="JetBrains.Annotations" />

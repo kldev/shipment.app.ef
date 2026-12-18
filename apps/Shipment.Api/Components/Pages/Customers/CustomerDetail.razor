@@ -1,5 +1,6 @@
 @page "/customers/{Id:guid}"
-@inject CrmService Crm
+@inject GetCustomer.Handler GetCustomerHandler
+@inject ListCustomerAddresses.Handler ListCustomerAddressesHandler
 
 <PageTitle>@(_customer?.DisplayName ?? "Customer") · Shipment</PageTitle>
 
@@ -102,13 +103,13 @@ else
 
     private async Task LoadAsync()
     {
-        _customer = await Crm.GetCustomerAsync(Id);
+        _customer = await GetCustomerHandler.Handle(Id);
         if (_customer is null)
         {
             _error = "Customer not found.";
             return;
         }
-        _addresses = await Crm.ListAddressesAsync(Id);
+        _addresses = await ListCustomerAddressesHandler.Handle(Id);
         _markers = _addresses
             .Select(a => new MapMarker(a.Latitude, a.Longitude, a.Label, "customer", $"{a.Label}\n{a.AddressLine}"))
             .ToList();

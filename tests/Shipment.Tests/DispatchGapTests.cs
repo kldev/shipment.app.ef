@@ -1,6 +1,6 @@
 using System.Net;
-using Shipment.Api.Endpoints;
 using Shipment.Application.Dispatch;
+using Shipment.Application.Http;
 using Shipment.Domain.Common;
 
 namespace Shipment.Tests;
@@ -88,8 +88,8 @@ public sealed class DispatchGapTests(ApiFixture api)
                 .Select(_ =>
                     Task.Run(
                         () =>
-                            api.RunnerAsync<DispatchService, Result>(s =>
-                                s.CreateForOrderAsync(orderId, Ct)
+                            api.RunnerAsync<CreateShipment.Handler, Result>(s =>
+                                s.Handle(orderId, Ct)
                             ),
                         Ct
                     )

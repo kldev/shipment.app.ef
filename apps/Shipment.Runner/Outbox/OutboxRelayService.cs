@@ -41,15 +41,18 @@ internal sealed class OutboxRelayService(
 
 public static class OutboxSetup
 {
-    public static IServiceCollection AddOutboxRelay(this IServiceCollection services)
+    extension(IServiceCollection services)
     {
-        services
-            .AddOptions<OutboxOptions>()
-            .BindConfiguration(OutboxOptions.SectionName)
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
-        services.AddSingleton<OutboxRelay>();
-        services.AddHostedService<OutboxRelayService>();
-        return services;
+        public IServiceCollection AddOutboxRelay()
+        {
+            services
+                .AddOptions<OutboxOptions>()
+                .BindConfiguration(OutboxOptions.SectionName)
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+            services.AddSingleton<OutboxRelay>();
+            services.AddHostedService<OutboxRelayService>();
+            return services;
+        }
     }
 }

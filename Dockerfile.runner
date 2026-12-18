@@ -1,7 +1,7 @@
 # The runner (ADR 0007): the outbox relay and the handlers (integration events between modules) - Wolverine on RabbitMQ. No port for people:
 # /health and /health/ready on 8080 inside the network only.
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 ARG CONFIGURATION=Release
 # The Husky target must not run in the image (no .git, no tools).
 ENV HUSKY=0
@@ -27,7 +27,7 @@ RUN dotnet publish apps/Shipment.Runner/Shipment.Runner.csproj \
     --output /app/publish \
     /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 WORKDIR /app
 COPY --from=build --chown=$APP_UID /app/publish .
 

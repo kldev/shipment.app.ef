@@ -28,10 +28,13 @@ internal sealed class SystemActor : ICurrentActor
 
 internal static class Reactions
 {
-    /// <summary>A refusal in a reaction is a failure: Wolverine retries the message, then dead-letters it for a person.</summary>
-    public static void ThrowIfFailed(this Result result, string what)
+    extension(Result result)
     {
-        if (result.Error is { } error)
-            throw new InvalidOperationException($"{what}: {error.Message}");
+        /// <summary>A refusal in a reaction is a failure: Wolverine retries the message, then dead-letters it for a person.</summary>
+        public void ThrowIfFailed(string what)
+        {
+            if (result.Error is { } error)
+                throw new InvalidOperationException($"{what}: {error.Message}");
+        }
     }
 }

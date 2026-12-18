@@ -1,7 +1,6 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json.Nodes;
-using Shipment.Api.Endpoints;
+using Shipment.Application.Http;
 using Shipment.Application.Tracking;
 using Shipment.Domain.Common;
 using Shipment.Domain.Tracking;
@@ -11,7 +10,7 @@ namespace Shipment.Tests;
 
 /// <summary>
 /// Module tracking: the route the runner stores, the approximate fallback, the ETA, the simulator's switch and its
-/// step along a line (spec 005). The runner's part is the application service called without a user, as its
+/// step along a line (spec 005). The runner's part is the slice's handler called without a user, as its
 /// handlers do.
 /// </summary>
 [Trait("verify", "tracking")]
@@ -60,9 +59,9 @@ public sealed class TrackingTests(ApiFixture api)
         int toCustomerS
     )
     {
-        var result = await api.RunnerAsync<TrackingService, Result>(s =>
-            s.SetRouteAsync(
-                new SetRoute(
+        var result = await api.RunnerAsync<SetRoute.Handler, Result>(s =>
+            s.Handle(
+                new SetRoute.Command(
                     shipmentId,
                     courierId,
                     profile,
@@ -83,9 +82,9 @@ public sealed class TrackingTests(ApiFixture api)
         int toPickupM = 1000
     )
     {
-        var result = await api.RunnerAsync<TrackingService, Result>(s =>
-            s.SetRouteAsync(
-                new SetRoute(
+        var result = await api.RunnerAsync<SetRoute.Handler, Result>(s =>
+            s.Handle(
+                new SetRoute.Command(
                     shipmentId,
                     courierId,
                     "bike",
@@ -106,15 +105,15 @@ public sealed class TrackingTests(ApiFixture api)
         decimal longitude
     )
     {
-        var result = await api.RunnerAsync<TrackingService, Result>(s =>
-            s.RecordPingAsync(shipmentId, RouteLeg.ToPickup, travelledM, latitude, longitude, Ct)
+        var result = await api.RunnerAsync<RecordPing.Handler, Result>(s =>
+            s.Handle(shipmentId, RouteLeg.ToPickup, travelledM, latitude, longitude, Ct)
         );
         Assert.True(result.IsSuccess, result.Error?.Message);
     }
 
     private Task<IReadOnlyList<SimulationStep>> DueAsync() =>
-        api.RunnerAsync<TrackingService, IReadOnlyList<SimulationStep>>(s =>
-            s.SimulationDueAsync(Ct)
+        api.RunnerAsync<ListSimulationSteps.Handler, IReadOnlyList<SimulationStep>>(s =>
+            s.Handle(Ct)
         );
 
     /// <summary>The simulator on or off; the answer is its state.</summary>
@@ -180,8 +179,8 @@ public sealed class TrackingTests(ApiFixture api)
         );
 
         // What the runner asks the router for: from the courier's last position, by the vehicle's profile.
-        var request = await api.RunnerAsync<TrackingService, RouteRequest?>(s =>
-            s.RouteRequestAsync(id, Ct)
+        var request = await api.RunnerAsync<GetRouteRequest.Handler, RouteRequest?>(s =>
+            s.Handle(id, Ct)
         );
         Assert.NotNull(request);
         Assert.Equal(courier, request.CourierId);
@@ -206,9 +205,8 @@ public sealed class TrackingTests(ApiFixture api)
             "LineString",
             JsonNode.Parse(tracking["toCustomer"]!.GetValue<string>())!["type"]!.GetValue<string>()
         );
-        Assert.Contains(
-            await admin.ListAsync(ApiRoutes.Tracking),
-            t => t!["shipmentId"]!.GetValue<Guid>() == id
+        Assert.Contains(await admin.ListAsync(ApiRoutes.Tracking), t =>
+            t!["shipmentId"]!.GetValue<Guid>() == id
         );
 
         // The simulator: on (twice: the same state is a no-op), listed with its leg; half of the way to the pickup point.

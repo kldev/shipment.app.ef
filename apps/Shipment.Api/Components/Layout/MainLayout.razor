@@ -1,6 +1,7 @@
 @inherits LayoutComponentBase
 @inject CurrentUser CurrentUser
 @inject IJSRuntime Js
+@inject ILogger<MainLayout> Logger
 
 @if (_me is null)
 {
@@ -90,10 +91,27 @@ else
     {
         if (firstRender)
         {
-            _dark = await Js.InvokeAsync<bool>("shipmentTheme.isDark");
+            await ReadThemeAsync("shipmentTheme.isDark");
             StateHasChanged();
         }
     }
 
-    private async Task ToggleThemeAsync() => _dark = await Js.InvokeAsync<bool>("shipmentTheme.toggle");
+    private Task ToggleThemeAsync() => ReadThemeAsync("shipmentTheme.toggle");
+
+    private async Task ReadThemeAsync(string function)
+    {
+        try
+        {
+            _dark = await Js.InvokeAsync<bool>(function);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser tab is gone: nobody looks at the theme.
+        }
+        catch (JSException exception)
+        {
+            // The theme is only a look: the page works with the one it has.
+            Logger.LogWarning(exception, "{Function} failed in the browser", function);
+        }
+    }
 }

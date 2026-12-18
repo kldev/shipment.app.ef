@@ -8,15 +8,12 @@ public static class Codes
     internal const string OrderSequence = "order_code_seq";
     internal const string ShipmentSequence = "shipment_code_seq";
 
-    public static async Task<string> NextOrderCodeAsync(
-        this ShipmentDbContext db,
-        CancellationToken ct
-    ) =>
-        $"ORD-{await db.Database.SqlQuery<long>($"SELECT nextval('ordering.order_code_seq') AS \"Value\"").SingleAsync(ct)}";
+    extension(ShipmentDbContext db)
+    {
+        public async Task<string> NextOrderCodeAsync(CancellationToken ct) =>
+            $"ORD-{await db.Database.SqlQuery<long>($"SELECT nextval('ordering.order_code_seq') AS \"Value\"").SingleAsync(ct)}";
 
-    public static async Task<string> NextShipmentCodeAsync(
-        this ShipmentDbContext db,
-        CancellationToken ct
-    ) =>
-        $"SHP-{await db.Database.SqlQuery<long>($"SELECT nextval('dispatch.shipment_code_seq') AS \"Value\"").SingleAsync(ct):000000}";
+        public async Task<string> NextShipmentCodeAsync(CancellationToken ct) =>
+            $"SHP-{await db.Database.SqlQuery<long>($"SELECT nextval('dispatch.shipment_code_seq') AS \"Value\"").SingleAsync(ct):000000}";
+    }
 }
