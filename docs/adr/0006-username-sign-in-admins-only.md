@@ -8,7 +8,7 @@ Status: accepted (2026-10-29)
   e-mail never signs in.
 - One role for now: `admin`. The first admin is `k.lopuch` (seed `apps/Shipment.DbMigrator/Seed/1-dev-seed-first-admin.sql`).
   Couriers, partners and customers are records of the domain, not accounts.
-- The password is checked in C# (`PlatformService.VerifyAsync`, ASP.NET Core `PasswordHasher`); the session is a
+- The password is checked in C# (`VerifySignIn`, ASP.NET Core `PasswordHasher`); the session is a
   cookie of 8 hours.
 
 ## Revisit when

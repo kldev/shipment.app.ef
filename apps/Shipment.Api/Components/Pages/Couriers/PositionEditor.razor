@@ -1,5 +1,5 @@
 @* Moves a courier on the map - the admin acting for the courier's phone (ADR 0006). *@
-@inject CarriersService Carriers
+@inject SetCourierPosition.Handler SetCourierPositionHandler
 
 <Modal Title="@($"Where is {Courier.DisplayName}?")" Description="Click the map where the courier is now." Wide="true" OnClose="OnClose">
     <ErrorAlert Message="@_error" />
@@ -37,7 +37,7 @@
             return;
         _saving = true;
         _error = null;
-        var result = await Carriers.SetPositionAsync(new SetCourierPosition(Courier.Id, latitude, longitude));
+        var result = await SetCourierPositionHandler.Handle(new SetCourierPosition.Command(Courier.Id, latitude, longitude));
         _saving = false;
         if (result.Error is { } error)
             _error = error.Message;

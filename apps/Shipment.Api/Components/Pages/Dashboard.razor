@@ -1,6 +1,7 @@
 @page "/"
 @page "/dashboard"
-@inject CrmService Crm
+@inject ListPickupPoints.Handler ListPickupPointsHandler
+@inject ListCustomerAddresses.Handler ListCustomerAddressesHandler
 
 <PageTitle>Dashboard · Shipment</PageTitle>
 
@@ -68,8 +69,8 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var points = await Crm.ListPickupPointsAsync(status: PickupPointStatus.Active);
-        var addresses = await Crm.ListAddressesAsync(isDefault: true);
+        var points = await ListPickupPointsHandler.Handle(status: PickupPointStatus.Active);
+        var addresses = await ListCustomerAddressesHandler.Handle(isDefault: true);
         _points = points.Count;
         _partners = points.Select(p => p.PartnerId).Distinct().Count();
         _addresses = addresses.Count;

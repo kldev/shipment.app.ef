@@ -1,5 +1,5 @@
 @* Records or renews a courier's document; a renewed one needs verifying again. *@
-@inject ComplianceService Compliance
+@inject SetDocument.Handler SetDocumentHandler
 
 <Modal Title="@($"Document of {CourierName}")" OnClose="OnClose">
     <form class="space-y-4" @onsubmit="SaveAsync" @onsubmit:preventDefault="true">
@@ -68,7 +68,7 @@
     {
         _saving = true;
         _error = null;
-        var result = await Compliance.SetDocumentAsync(new SetDocument(_newId, CourierId, _kind, _number, _validUntil));
+        var result = await SetDocumentHandler.Handle(new SetDocument.Command(_newId, CourierId, _kind, _number, _validUntil));
         _saving = false;
         if (result.Error is { } error)
             _error = error.Message;

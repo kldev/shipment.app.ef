@@ -1,9 +1,11 @@
 @page "/picking/{Id:guid}"
-@inject OrderingService Ordering
-@inject PickingService Picking
+@inject GetOrder.Handler GetOrderHandler
+@inject ListOrderLines.Handler ListOrderLinesHandler
+@inject StartPicking.Handler StartPickingHandler
+@inject FinishPicking.Handler FinishPickingHandler
 
 @* Packing one order on a tablet: big touch targets, line by line. Every line gets a packed quantity (0..ordered); the
-   rest is missing and is not charged. A missing product may be taken off the catalog at once (PickingService). *@
+   rest is missing and is not charged. A missing product may be taken off the catalog at once (FinishPicking). *@
 
 <PageTitle>@($"Pick {_order?.Code}") · Shipment</PageTitle>
 
@@ -165,13 +167,13 @@ else
 
     private async Task LoadAsync()
     {
-        _order = await Ordering.GetOrderAsync(Id);
+        _order = await GetOrderHandler.Handle(Id);
         if (_order is null)
         {
             _error = "Order not found.";
             return;
         }
-        _lines = await Ordering.ListLinesAsync(Id);
+        _lines = await ListOrderLinesHandler.Handle(Id);
     }
 
     private void Set(int lineNo, int quantity)
@@ -193,7 +195,7 @@ else
     {
         _saving = true;
         _error = null;
-        var result = await Picking.StartAsync(new StartPicking(Id, _order!.RowVersion));
+        var result = await StartPickingHandler.Handle(new StartPicking.Command(Id, _order!.RowVersion));
         _saving = false;
         _error = result.Error?.Message;
         await LoadAsync();
@@ -203,8 +205,8 @@ else
     {
         _saving = true;
         _error = null;
-        var result = await Picking.FinishAsync(
-            new FinishPicking(
+        var result = await FinishPickingHandler.Handle(
+            new FinishPicking.Command(
                 Id,
                 _lines.Select(l => new LinePick(l.LineNo, _picked[l.LineNo], _takeOff.Contains(l.LineNo))).ToList(),
                 _order!.RowVersion

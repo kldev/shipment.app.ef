@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
-  <!-- The one host of Shipment (ADR 0002): the Blazor front (Components/) calling the application services in process,
-       the REST API over the same services (Endpoints/) with OpenAPI and Scalar, sign-in and health checks. The rules
+  <!-- The one host of Shipment (ADR 0002): the Blazor front (Components/) calling the slices' handlers in process,
+       the REST API of the same slices with OpenAPI and Scalar, sign-in and health checks. The rules
        live in libs/Shipment.Domain and libs/Shipment.Application (ADR 0013), not here. -->
   <PropertyGroup>
     <!-- dotnet run locally: the connection string written by deploy/deploy.sh. -->

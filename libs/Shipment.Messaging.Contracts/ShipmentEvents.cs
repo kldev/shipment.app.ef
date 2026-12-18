@@ -1,7 +1,7 @@
 namespace Shipment.Messaging.Contracts;
 
 /// <summary>
-/// A courier took a shipment (DispatchService.AssignAsync). Reacts: tracking (the route from the courier to the pickup
+/// A courier took a shipment (AssignCourier). Reacts: tracking (the route from the courier to the pickup
 /// point and on to the customer - spec 005).
 /// </summary>
 public sealed record CourierAssigned(Guid ShipmentId, Guid OrderId, string Code, Guid CourierId);
@@ -20,7 +20,7 @@ public sealed record ShipmentStatusChanged(
 );
 
 /// <summary>
-/// The customer has the goods (DispatchService.AdvanceAsync to delivered). Reacts: billing (commission, the courier's
+/// The customer has the goods (AdvanceShipment to delivered). Reacts: billing (commission, the courier's
 /// payout - spec 006), notifications (the delivered e-mail - spec 007).
 /// </summary>
 public sealed record ShipmentDelivered(Guid ShipmentId, Guid OrderId, string Code, Guid CourierId);

@@ -1,5 +1,5 @@
 @page "/picking"
-@inject PickingService Packing
+@inject ListPickingQueue.Handler ListPickingQueueHandler
 
 <PageTitle>Picking · Shipment</PageTitle>
 
@@ -79,14 +79,14 @@
         _queue
             .GroupBy(o => o.PickupPointId)
             .Select(g => (g.Key, $"{g.First().PartnerName} - {g.First().PickupPointName}", g.Count()))
-            .OrderBy(p => p.Item2);
+            .OrderBy(p => p.Item2, StringComparer.CurrentCulture);
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
     private async Task LoadAsync()
     {
         _error = null;
-        _queue = await Packing.QueueAsync();
+        _queue = await ListPickingQueueHandler.Handle();
         _loaded = true;
     }
 }

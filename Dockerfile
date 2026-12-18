@@ -1,7 +1,7 @@
 # The one host of Shipment: the Blazor front and the REST API over the application services (ADR 0002, 0013). No Node:
 # wwwroot/css/app.css is committed.
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 ARG CONFIGURATION=Release
 # The Husky target must not run in the image (no .git, no tools).
 ENV HUSKY=0
@@ -29,7 +29,7 @@ RUN dotnet publish apps/Shipment.Api/Shipment.Api.csproj \
     /p:UseAppHost=false \
     /p:SkipTailwind=true
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 # The sessions' keys (DataProtection__KeysPath): a named volume takes this owner on its first use.
 RUN mkdir /keys && chown $APP_UID /keys
 WORKDIR /app
@@ -40,7 +40,7 @@ EXPOSE 8080
 
 USER $APP_UID
 
-# No curl in the aspnet image: the app checks its own /health (ContainerHealthCheck).
+# No curl in the aspnet image: the app checks its own /health (HealthCheckCommand).
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
     CMD ["dotnet", "Shipment.Api.dll", "healthcheck"]
 

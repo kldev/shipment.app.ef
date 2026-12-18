@@ -1,32 +1,25 @@
 using Microsoft.Extensions.DependencyInjection;
-using Shipment.Application.Billing;
-using Shipment.Application.Carriers;
-using Shipment.Application.Catalog;
-using Shipment.Application.Compliance;
-using Shipment.Application.Crm;
-using Shipment.Application.Dispatch;
-using Shipment.Application.Ordering;
-using Shipment.Application.Platform;
-using Shipment.Application.Tracking;
+using Shipment.Application.Common;
 
 namespace Shipment.Application;
 
 public static class ApplicationSetup
 {
-    /// <summary>The bounded contexts' services; the host adds <c>ICurrentActor</c> and the database.</summary>
-    public static IServiceCollection AddShipmentApplication(this IServiceCollection services)
+    extension(IServiceCollection services)
     {
-        services.AddSingleton(TimeProvider.System);
-        services.AddScoped<PlatformService>();
-        services.AddScoped<CrmService>();
-        services.AddScoped<CatalogService>();
-        services.AddScoped<CarriersService>();
-        services.AddScoped<ComplianceService>();
-        services.AddScoped<OrderingService>();
-        services.AddScoped<PickingService>();
-        services.AddScoped<DispatchService>();
-        services.AddScoped<TrackingService>();
-        services.AddScoped<BillingService>();
-        return services;
+        /// <summary>The handler of every slice; the host adds <c>ICurrentActor</c> and the database.</summary>
+        public void AddShipmentApplication()
+        {
+            services.AddSingleton(TimeProvider.System);
+            var handlers = typeof(IHandler)
+                .Assembly.GetTypes()
+                .Where(t =>
+                    t.IsAssignableTo(typeof(IHandler))
+                    && t is { IsInterface: false, IsAbstract: false }
+                );
+            // Scoped, as the DbContext factory and the actor they take.
+            foreach (var handler in handlers)
+                services.AddScoped(handler);
+        }
     }
 }

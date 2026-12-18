@@ -1,7 +1,8 @@
 @* The "Billing" card of an order or a shipment (billing's own view - ADR 0010): what was authorized, charged and
    refunded, what the customer paid, the partner's commission, the courier's payout and the operator's margin, with
    the ledger's entries. Fails alone. *@
-@inject BillingService Billing
+@inject GetOrderBilling.Handler GetOrderBillingHandler
+@inject ListLedgerEntries.Handler ListLedgerEntriesHandler
 
 <Card Title="Billing" Icon="receipt" Error="@_error">
     @if (_billing is null)
@@ -65,8 +66,8 @@
     {
         try
         {
-            _billing = await Billing.GetOrderBillingAsync(OrderId);
-            _entries = await Billing.ListEntriesAsync(new EntryFilter(OrderId: OrderId));
+            _billing = await GetOrderBillingHandler.Handle(OrderId);
+            _entries = await ListLedgerEntriesHandler.Handle(new ListLedgerEntries.Filter(OrderId: OrderId));
             _error = null;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

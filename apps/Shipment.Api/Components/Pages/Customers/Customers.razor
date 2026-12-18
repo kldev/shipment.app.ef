@@ -1,5 +1,5 @@
 @page "/customers"
-@inject CrmService Crm
+@inject ListCustomers.Handler ListCustomersHandler
 @inject NavigationManager Navigation
 
 <PageTitle>Customers · Shipment</PageTitle>
@@ -69,5 +69,5 @@ else if (_customers is not null)
             || (c.Phone ?? "").Contains(_search, StringComparison.OrdinalIgnoreCase)
         );
 
-    protected override async Task OnInitializedAsync() => _customers = await Crm.ListCustomersAsync();
+    protected override async Task OnInitializedAsync() => _customers = await ListCustomersHandler.Handle();
 }

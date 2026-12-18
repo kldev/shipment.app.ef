@@ -1,5 +1,6 @@
 @* Create or edit a courier. A car or a van needs its plate. *@
-@inject CarriersService Carriers
+@inject CreateCourier.Handler CreateCourierHandler
+@inject UpdateCourier.Handler UpdateCourierHandler
 
 <Modal Title="@(Courier is null ? "New courier" : "Edit courier")" OnClose="OnClose">
     <form class="space-y-4" @onsubmit="SaveAsync" @onsubmit:preventDefault="true">
@@ -81,9 +82,9 @@
         _saving = true;
         _error = null;
         var result = Courier is null
-            ? await Carriers.CreateCourierAsync(new CreateCourier(_newId, _name, _phone, _email, _vehicle, _plate))
-            : await Carriers.UpdateCourierAsync(
-                new UpdateCourier(Courier.Id, _name, _phone, _email, _vehicle, Courier.RowVersion, _plate)
+            ? await CreateCourierHandler.Handle(new CreateCourier.Command(_newId, _name, _phone, _email, _vehicle, _plate))
+            : await UpdateCourierHandler.Handle(
+                new UpdateCourier.Command(Courier.Id, _name, _phone, _email, _vehicle, Courier.RowVersion, _plate)
             );
         _saving = false;
         if (result.Error is { } error)

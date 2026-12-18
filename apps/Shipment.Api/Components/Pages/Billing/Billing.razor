@@ -1,5 +1,7 @@
 @page "/billing"
-@inject BillingService Ledger
+@inject GetDailySummary.Handler GetDailySummaryHandler
+@inject GetPartnerBalances.Handler GetPartnerBalancesHandler
+@inject GetCourierPayouts.Handler GetCourierPayoutsHandler
 
 <PageTitle>Billing · Shipment</PageTitle>
 
@@ -137,8 +139,8 @@
             _error = "The period ends before it starts.";
             return;
         }
-        _days = await Ledger.DailySummaryAsync(from, to);
-        _partners = await Ledger.PartnerBalancesAsync(from, to);
-        _couriers = await Ledger.CourierPayoutsAsync(from, to);
+        _days = await GetDailySummaryHandler.Handle(from, to);
+        _partners = await GetPartnerBalancesHandler.Handle(from, to);
+        _couriers = await GetCourierPayoutsHandler.Handle(from, to);
     }
 }

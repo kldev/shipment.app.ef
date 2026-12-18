@@ -1,6 +1,7 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json.Nodes;
-using Shipment.Api.Endpoints;
+using Shipment.Application.Http;
 using Shipment.Domain.Common;
 
 namespace Shipment.Tests;
@@ -36,7 +37,7 @@ public sealed class ComplianceTests(ApiFixture api)
                 courierId,
                 kind,
                 number = $"{kind}-{courierId:N}"[..20],
-                validUntil = validUntil.ToString("yyyy-MM-dd"),
+                validUntil = validUntil.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             }
         );
         return Assert
@@ -159,7 +160,7 @@ public sealed class ComplianceTests(ApiFixture api)
         var admin = await api.AsAsync(ApiFixture.Admin);
         var courierId = Guid.CreateVersion7();
         await admin.PostAsync(ApiRoutes.Couriers, CarriersTests.Courier(courierId));
-        var date = NextYear.ToString("yyyy-MM-dd");
+        var date = NextYear.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         object Body(Guid id, Guid courier, object kind, string number) =>
             new
             {

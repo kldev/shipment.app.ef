@@ -1,5 +1,5 @@
 using System.Net;
-using Shipment.Api.Endpoints;
+using Shipment.Application.Http;
 
 namespace Shipment.Tests;
 

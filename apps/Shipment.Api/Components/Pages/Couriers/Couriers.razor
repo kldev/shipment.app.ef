@@ -1,7 +1,10 @@
 @page "/couriers"
-@inject CarriersService Carriers
-@inject ComplianceService Compliance
-@inject CrmService Crm
+@inject ListVehicleTypes.Handler ListVehicleTypesHandler
+@inject ListCouriers.Handler ListCouriersHandler
+@inject ListClearance.Handler ListClearanceHandler
+@inject ListPickupPoints.Handler ListPickupPointsHandler
+@inject StartShift.Handler StartShiftHandler
+@inject EndShift.Handler EndShiftHandler
 
 <PageTitle>Couriers · Shipment</PageTitle>
 
@@ -146,14 +149,14 @@
 
     private async Task LoadAsync()
     {
-        _vehicleTypes = await Carriers.ListVehicleTypesAsync();
-        _couriers = (await Carriers.ListCouriersAsync())
+        _vehicleTypes = await ListVehicleTypesHandler.Handle();
+        _couriers = (await ListCouriersHandler.Handle())
             .OrderBy(c => c.ShiftStatus == ShiftStatus.Offline)
-            .ThenBy(c => c.DisplayName)
+            .ThenBy(c => c.DisplayName, StringComparer.CurrentCulture)
             .ToList();
         // Query composition (ADR 0010): the clearance is compliance's.
-        _clearance = (await Compliance.ListClearanceAsync()).ToDictionary(c => c.CourierId);
-        var points = await Crm.ListPickupPointsAsync(status: PickupPointStatus.Active);
+        _clearance = (await ListClearanceHandler.Handle()).ToDictionary(c => c.CourierId);
+        var points = await ListPickupPointsHandler.Handle(status: PickupPointStatus.Active);
         _markers =
         [
             .. points.Select(p => new MapMarker(p.Latitude, p.Longitude, $"{p.PartnerName} - {p.Name}")),
@@ -179,8 +182,9 @@
     private async Task ShiftAsync(CourierRow courier, bool start)
     {
         _error = null;
-        var command = new ChangeShift(courier.Id, courier.RowVersion);
-        var result = start ? await Carriers.StartShiftAsync(command) : await Carriers.EndShiftAsync(command);
+        var result = start
+            ? await StartShiftHandler.Handle(new StartShift.Command(courier.Id, courier.RowVersion))
+            : await EndShiftHandler.Handle(new EndShift.Command(courier.Id, courier.RowVersion));
         _error = result.Error?.Message;
         await LoadAsync();
     }

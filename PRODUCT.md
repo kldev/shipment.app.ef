@@ -2,7 +2,7 @@
 
 A delivery operator's back office, working like Glovo: partners (stores, restaurants) hand orders over at pickup
 points, the store picks and packs them, a courier on a bike, in a car or in a van takes them to the customer, and the
-money is settled. A standard .NET 10 project (EF Core on PostgreSQL, the rules in C#, Blazor and a REST API in one
+money is settled. A standard .NET 11 project (EF Core on PostgreSQL, the rules in C#, Blazor and a REST API in one
 host - ADR 0013) with Ambit's look, following CodeOpinion's DDD examples - as a **modular monolith**, not services. The SDD project
 "Shipment" in the local DC wiki is the source; this file mirrors it.
 
@@ -20,11 +20,11 @@ tracking, billing. The domain is planned in `docs/domain.md`; spec 007 next.
    Done when: a line marked missing at picking is not charged, a refund is recorded and the customer gets an e-mail
    (MailPit) with what was delivered and what was refunded. `./verify ordering`, `./verify billing`
 3. **Bounded contexts stay apart inside one process and one database.**
-   Done when: each context has its own service and schema, reactions upwards go only through the outbox and the
+   Done when: each context has its own slices and schema, reactions upwards go only through the outbox and the
    runner. `./verify schema`
 4. **The rules live in C#, the API is designed.**
-   Done when: every write goes through a domain entity and an application service, the pages and the REST API call
-   the same services, and the schema comes from the EF Core migrations. `./verify schema`, `./verify web`
+   Done when: every write goes through a domain entity and a slice's handler, the pages and the REST API call
+   the same handlers, and the schema comes from the EF Core migrations. `./verify schema`, `./verify web`
 
 ## Non-goals
 
@@ -44,12 +44,12 @@ Not yet:
 | # | Decision | Why | Revisit when |
 |---|---|---|---|
 | D1 | Logic in C# on EF Core, a hand-written REST API (ADR 0013) | a standard .NET project | - |
-| D2 | One host: REST API + Blazor on the same services (ADR 0002) | one deployment, no CORS | - |
+| D2 | One host: REST API + Blazor on the same handlers (ADR 0002) | one deployment, no CORS | - |
 | D3 | Local only, on `hr-local` (ADR 0003) | learning project, shared infrastructure | shown outside the laptop |
 | D4 | One operator, no tenants (ADR 0004) | one city's operator | a second operator |
 | D5 | Ambit's look on Tailwind (ADR 0005) | the author's product family | - |
 | D6 | Username sign-in, admins only, e-mail for notifications (ADR 0006) | the admin plays every role in the demo | couriers or partners sign in |
-| D7 | Outbox → runner → the reacting service for reactions across contexts; e-mails to MailPit (ADR 0007) | a lower module never reads a higher one | - |
+| D7 | Outbox → runner → the reacting slice for reactions across contexts; e-mails to MailPit (ADR 0007) | a lower module never reads a higher one | - |
 | D8 | Bounded contexts = modules of one database (ADR 0008) | CodeOpinion's boundaries without the services | - |
 | D9 | Ids from the client (ADR 0009) | retries, one id across contexts | - |
 | D10 | Query composition on the page (ADR 0010) | each card owned by its context | - |

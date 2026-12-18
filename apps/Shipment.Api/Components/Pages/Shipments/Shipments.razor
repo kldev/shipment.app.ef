@@ -1,5 +1,5 @@
 @page "/shipments"
-@inject DispatchService Dispatch
+@inject ListShipments.Handler ListShipmentsHandler
 
 <PageTitle>Shipments · Shipment</PageTitle>
 
@@ -59,7 +59,7 @@ else
                             }
                         </td>
                         <td><ShipmentStatusBadge Status="@shipment.Status" /></td>
-                        <td class="@($"text-right text-sm tabular-nums {(shipment is { Status: ShipmentStatus.Available, WaitingMinutes: >= 10 } ? "font-semibold text-destructive" : "text-muted-foreground")}")">
+                        <td class="text-right text-sm tabular-nums @WaitingClass(shipment)">
                             @shipment.WaitingMinutes min
                         </td>
                         <td class="text-right whitespace-nowrap">
@@ -112,10 +112,16 @@ else
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
+    /// <summary>A shipment waiting for a courier for ten minutes or more stands out.</summary>
+    private static string WaitingClass(ShipmentRow shipment) =>
+        shipment is { Status: ShipmentStatus.Available, WaitingMinutes: >= 10 }
+            ? "font-semibold text-destructive"
+            : "text-muted-foreground";
+
     private async Task LoadAsync()
     {
         _error = null;
-        _shipments = await Dispatch.ListShipmentsAsync();
+        _shipments = await ListShipmentsHandler.Handle();
         _loaded = true;
     }
 

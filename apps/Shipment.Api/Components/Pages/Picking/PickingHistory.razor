@@ -1,6 +1,6 @@
 @page "/picking/history"
-@inject PickingService Picking
-@inject CrmService Crm
+@inject ListPickupPoints.Handler ListPickupPointsHandler
+@inject ListPickingHistory.Handler ListPickingHistoryHandler
 @inject NavigationManager Navigation
 
 @* Finished pickings for review: what each store packed, what was missing, who packed it and how long it took. The
@@ -185,7 +185,7 @@ else if (_rows.Count > 0)
         );
     }
 
-    protected override async Task OnInitializedAsync() => _points = await Crm.ListPickupPointsAsync();
+    protected override async Task OnInitializedAsync() => _points = await ListPickupPointsHandler.Handle();
 
     protected override async Task OnParametersSetAsync()
     {
@@ -196,7 +196,7 @@ else if (_rows.Count > 0)
             "30d" => DateTimeOffset.UtcNow.AddDays(-30),
             _ => DateTimeOffset.UtcNow.AddDays(-7),
         };
-        var page = await Picking.HistoryAsync(new PickingHistoryFilter(Point, from, HasMissing: Missing ? true : null), Loaded);
+        var page = await ListPickingHistoryHandler.Handle(new ListPickingHistory.Filter(Point, from, HasMissing: Missing ? true : null), Loaded);
         _rows = page.Items;
         _hasMore = page.HasMore;
         _loaded = true;

@@ -17,19 +17,22 @@ namespace Shipment.Runner.Billing;
 /// </summary>
 // Found by Wolverine: a public class named *Handler with Handle methods in the runner's assembly.
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed class BillingHandler(BillingService billing)
+public sealed class BillingHandler(
+    AuthorizePayment.Handler authorize,
+    SettleOrder.Handler settle,
+    RefundOrder.Handler refund,
+    SettleDelivery.Handler settleDelivery
+)
 {
     public async Task Handle(OrderPlaced message, Envelope envelope, CancellationToken ct) =>
-        (await billing.AuthorizeAsync(EventId(envelope), message.OrderId, ct)).ThrowIfFailed(
-            "Authorize"
-        );
+        (await authorize.Handle(EventId(envelope), message.OrderId, ct)).ThrowIfFailed("Authorize");
 
     public async Task Handle(OrderPicked message, Envelope envelope, CancellationToken ct) =>
-        (await billing.SettleAsync(EventId(envelope), message.OrderId, ct)).ThrowIfFailed("Settle");
+        (await settle.Handle(EventId(envelope), message.OrderId, ct)).ThrowIfFailed("Settle");
 
     public async Task Handle(OrderCancelled message, Envelope envelope, CancellationToken ct) =>
         (
-            await billing.RefundAsync(
+            await refund.Handle(
                 EventId(envelope),
                 "order-cancelled",
                 message.OrderId,
@@ -43,7 +46,7 @@ public sealed class BillingHandler(BillingService billing)
         if (message.Status != Wire.Name(ShipmentStatus.Failed))
             return;
         (
-            await billing.RefundAsync(
+            await refund.Handle(
                 EventId(envelope),
                 "shipment-failed",
                 message.OrderId,
@@ -54,9 +57,9 @@ public sealed class BillingHandler(BillingService billing)
     }
 
     public async Task Handle(ShipmentDelivered message, Envelope envelope, CancellationToken ct) =>
-        (
-            await billing.SettleDeliveryAsync(EventId(envelope), message.ShipmentId, ct)
-        ).ThrowIfFailed("Settle delivery");
+        (await settleDelivery.Handle(EventId(envelope), message.ShipmentId, ct)).ThrowIfFailed(
+            "Settle delivery"
+        );
 
     /// <summary>The outbox row's id; a message published without it (none in Shipment) keeps Wolverine's own.</summary>
     private static Guid EventId(Envelope envelope) =>

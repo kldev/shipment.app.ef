@@ -1,5 +1,5 @@
 @page "/users"
-@inject PlatformService Platform
+@inject ListUsers.Handler ListUsersHandler
 
 <PageTitle>Users · Shipment</PageTitle>
 
@@ -37,5 +37,5 @@ else if (_rows is not null)
 @code {
     private IReadOnlyList<UserRow>? _rows;
 
-    protected override async Task OnInitializedAsync() => _rows = await Platform.ListUsersAsync();
+    protected override async Task OnInitializedAsync() => _rows = await ListUsersHandler.Handle();
 }

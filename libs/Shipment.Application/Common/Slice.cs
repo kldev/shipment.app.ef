@@ -8,6 +8,8 @@ internal static class Lists
     /// <summary>The most rows a list without paging returns.</summary>
     public const int Max = 500;
 
-    public static Slice<T> ToSlice<T>(this List<T> rows, int take) =>
-        new(rows.Take(take).ToList(), rows.Count > take);
+    extension<T>(List<T> rows)
+    {
+        public Slice<T> ToSlice(int take) => new(rows.Take(take).ToList(), rows.Count > take);
+    }
 }

@@ -137,16 +137,16 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     }
 
     /// <summary>
-    /// What the runner does with an integration event (ADR 0007): the reacting module's application service, called in
+    /// What the runner does with an integration event (ADR 0007): the reacting slice's handler, called in
     /// a scope of the host without a user - the system acts, as in the runner.
     /// </summary>
-    public async Task<TResult> RunnerAsync<TService, TResult>(
-        Func<TService, Task<TResult>> reaction
+    public async Task<TResult> RunnerAsync<THandler, TResult>(
+        Func<THandler, Task<TResult>> reaction
     )
-        where TService : notnull
+        where THandler : notnull
     {
         await using var scope = Services.CreateAsyncScope();
-        return await reaction(scope.ServiceProvider.GetRequiredService<TService>());
+        return await reaction(scope.ServiceProvider.GetRequiredService<THandler>());
     }
 
     /// <summary>Runs SQL as the superuser - test setup only (e.g. making an account inactive).</summary>

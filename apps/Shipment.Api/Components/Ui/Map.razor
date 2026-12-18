@@ -2,8 +2,13 @@
    map reports its coordinates (OnPick) - the forms use it for a new address or pickup point. *@
 @implements IAsyncDisposable
 @inject IJSRuntime Js
+@inject ILogger<Map> Logger
 
 <div @ref="_element" class="@($"overflow-hidden rounded-lg border border-border {Class}")" role="application" aria-label="@Label"></div>
+@if (_failed)
+{
+    <p class="mt-2 text-sm text-destructive">The map could not be drawn. Reload the page.</p>
+}
 
 @code {
     // Kraków's Main Square: where the map opens with nothing to show.
@@ -11,6 +16,7 @@
     private const decimal DefaultLongitude = 19.9373m;
 
     private ElementReference _element;
+    private bool _failed;
     private IJSObjectReference? _module;
     private IJSObjectReference? _map;
     private DotNetObjectReference<Map>? _self;
@@ -46,42 +52,57 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
-        {
-            _self = DotNetObjectReference.Create(this);
-            _module = await Js.InvokeAsync<IJSObjectReference>("import", "./js/map.js");
-            _map = await _module.InvokeAsync<IJSObjectReference>(
-                "create",
-                _element,
-                _self,
-                new { latitude = DefaultLatitude, longitude = DefaultLongitude, zoom = 12 }
-            );
-        }
-        if (_map is null)
+        if (_failed)
             return;
-        if (!ReferenceEquals(_shown, Markers))
+        try
         {
-            // Fit only when the set of markers is new, so a redraw keeps what the user zoomed into.
-            await _map.InvokeVoidAsync(
-                "setMarkers",
-                Markers.Select(m => new { m.Latitude, m.Longitude, m.Label, m.Kind, m.Popup }),
-                _shown is null || _shown.Count != Markers.Count
-            );
-            _shown = Markers;
+            if (firstRender)
+            {
+                _self = DotNetObjectReference.Create(this);
+                _module = await Js.InvokeAsync<IJSObjectReference>("import", "./js/map.js");
+                _map = await _module.InvokeAsync<IJSObjectReference>(
+                    "create",
+                    _element,
+                    _self,
+                    new { latitude = DefaultLatitude, longitude = DefaultLongitude, zoom = 12 }
+                );
+            }
+            if (_map is null)
+                return;
+            if (!ReferenceEquals(_shown, Markers))
+            {
+                // Fit only when the set of markers is new, so a redraw keeps what the user zoomed into.
+                await _map.InvokeVoidAsync(
+                    "setMarkers",
+                    Markers.Select(m => new { m.Latitude, m.Longitude, m.Label, m.Kind, m.Popup }),
+                    _shown is null || _shown.Count != Markers.Count
+                );
+                _shown = Markers;
+            }
+            if (!ReferenceEquals(_linesShown, Lines))
+            {
+                await _map.InvokeVoidAsync(
+                    "setLines",
+                    Lines.Select(l => new { points = l.Points.Select(p => new[] { p.Latitude, p.Longitude }), kind = l.Kind }),
+                    (_linesShown is null || _linesShown.Count == 0) && Lines.Count > 0
+                );
+                _linesShown = Lines;
+            }
+            var picker = (Picking, PickedLatitude, PickedLongitude);
+            if (picker != _picker && (firstRender || picker.Picking != _picker.Picking))
+                await _map.InvokeVoidAsync("setPicker", Picking, PickedLatitude, PickedLongitude);
+            _picker = picker;
         }
-        if (!ReferenceEquals(_linesShown, Lines))
+        catch (JSDisconnectedException)
         {
-            await _map.InvokeVoidAsync(
-                "setLines",
-                Lines.Select(l => new { points = l.Points.Select(p => new[] { p.Latitude, p.Longitude }), kind = l.Kind }),
-                (_linesShown is null || _linesShown.Count == 0) && Lines.Count > 0
-            );
-            _linesShown = Lines;
+            // The circuit is gone with the browser tab: nothing left to draw on.
         }
-        var picker = (Picking, PickedLatitude, PickedLongitude);
-        if (picker != _picker && (firstRender || picker.Picking != _picker.Picking))
-            await _map.InvokeVoidAsync("setPicker", Picking, PickedLatitude, PickedLongitude);
-        _picker = picker;
+        catch (JSException exception)
+        {
+            Logger.LogWarning(exception, "The map {Label} failed in the browser", Label);
+            _failed = true;
+            StateHasChanged();
+        }
     }
 
     [JSInvokable]

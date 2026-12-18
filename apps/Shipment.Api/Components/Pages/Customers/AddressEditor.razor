@@ -1,5 +1,6 @@
 @* Create or edit a delivery address; the place is picked by a click on the map (or typed). *@
-@inject CrmService Crm
+@inject CreateCustomerAddress.Handler CreateCustomerAddressHandler
+@inject UpdateCustomerAddress.Handler UpdateCustomerAddressHandler
 
 <Modal Title="@(Address is null ? "New address" : "Edit address")" Wide="true" OnClose="OnClose">
     <form class="grid gap-5 lg:grid-cols-2" @onsubmit="SaveAsync" @onsubmit:preventDefault="true">
@@ -106,11 +107,11 @@
         }
         _saving = true;
         var result = Address is null
-            ? await Crm.CreateAddressAsync(
-                new CreateCustomerAddress(_newId, CustomerId, _label, _addressLine, _city, _postcode, latitude, longitude, _notes, _isDefault)
+            ? await CreateCustomerAddressHandler.Handle(
+                new CreateCustomerAddress.Command(_newId, CustomerId, _label, _addressLine, _city, _postcode, latitude, longitude, _notes, _isDefault)
             )
-            : await Crm.UpdateAddressAsync(
-                new UpdateCustomerAddress(
+            : await UpdateCustomerAddressHandler.Handle(
+                new UpdateCustomerAddress.Command(
                     Address.Id,
                     _label,
                     _addressLine,

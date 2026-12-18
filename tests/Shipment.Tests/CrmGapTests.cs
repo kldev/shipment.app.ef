@@ -1,5 +1,5 @@
 using System.Net;
-using Shipment.Api.Endpoints;
+using Shipment.Application.Http;
 
 namespace Shipment.Tests;
 
@@ -91,9 +91,8 @@ public sealed class CrmGapTests(ApiFixture api)
         Guid addressId
     ) =>
         Assert
-            .Single(
-                await admin.ListAsync(ApiRoutes.CustomerAddresses.With(customerId)),
-                a => a!["id"]!.GetValue<Guid>() == addressId
+            .Single(await admin.ListAsync(ApiRoutes.CustomerAddresses.With(customerId)), a =>
+                a!["id"]!.GetValue<Guid>() == addressId
             )!
             .AsObject()
             .RowVersion();
@@ -224,9 +223,8 @@ public sealed class CrmGapTests(ApiFixture api)
             () => admin.SendRawAsync(Post, route, Address(Guid.CreateVersion7(), "Office"))
         );
         Assert.Contains(HttpStatusCode.Created, statuses);
-        Assert.All(
-            statuses,
-            s => Assert.True(s is HttpStatusCode.Created or HttpStatusCode.Conflict, $"{s}")
+        Assert.All(statuses, s =>
+            Assert.True(s is HttpStatusCode.Created or HttpStatusCode.Conflict, $"{s}")
         );
         Assert.Single(await DefaultsAsync(admin, customerId));
     }
@@ -252,9 +250,8 @@ public sealed class CrmGapTests(ApiFixture api)
                 )
         );
         Assert.Contains(HttpStatusCode.Created, statuses);
-        Assert.All(
-            statuses,
-            s => Assert.True(s is HttpStatusCode.Created or HttpStatusCode.Conflict, $"{s}")
+        Assert.All(statuses, s =>
+            Assert.True(s is HttpStatusCode.Created or HttpStatusCode.Conflict, $"{s}")
         );
         Assert.Single(await DefaultsAsync(admin, customerId));
     }

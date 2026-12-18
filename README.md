@@ -9,9 +9,9 @@ Partners hand orders over at pickup points, the store picks and packs them (miss
 a courier on a bike, in a car or in a van takes them to the door along a real OpenStreetMap route, and an append-only
 ledger settles the charge, the commission, the payout and the tip.
 
-![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
+![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white)
 ![Blazor Server](https://img.shields.io/badge/Blazor-Server-5C2D91?logo=blazor&logoColor=white)
-![EF Core 10](https://img.shields.io/badge/EF%20Core-10-6C3FC5)
+![EF Core 11](https://img.shields.io/badge/EF%20Core-11-6C3FC5)
 ![PostgreSQL 18](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)
 ![RabbitMQ + Wolverine](https://img.shields.io/badge/RabbitMQ-Wolverine-FF6600?logo=rabbitmq&logoColor=white)
 ![Leaflet + OSM](https://img.shields.io/badge/Leaflet-OpenStreetMap-199900?logo=leaflet&logoColor=white)
@@ -34,13 +34,13 @@ on time / late - real screens, all of them in <a href="docs/screens/"><code>docs
 
 - **DDD bounded contexts without microservices.** Nine contexts (`crm`, `catalog`, `carriers`, `compliance`,
   `ordering`, `dispatch`, `tracking`, `billing`, `notifications`) are modules of one process and one database, each
-  with its own schema, domain and application service, after CodeOpinion's DDD examples (ADR 0008).
+  with its own schema, domain and vertical slices, after CodeOpinion's DDD examples (ADR 0008).
 - **Dependencies point one way.** A context reads only itself and the contexts below it. When a lower one must react
   to a higher one, the change goes through an **integration event**: an outbox row written in the same `SaveChanges`,
   then a Wolverine runner on RabbitMQ (ADR 0007).
-- **Rules live in the domain.** Every write goes domain entity → application service → one `SaveChanges`. A refusal is
+- **Rules live in the domain.** Every write goes domain entity → the slice's handler → one `SaveChanges`. A refusal is
   a `Result`/`Error` that maps to 400 / 404 / 409. The Blazor pages and the `/api/v1` Minimal API call the same
-  services (ADR 0002, 0013).
+  handlers (ADR 0002, 0014).
 - **Money you can audit.** `billing.entries` is append-only: a trigger refuses UPDATE and DELETE, and partial unique
   indexes allow one entry of a kind per order. Handlers are idempotent per event id, so a redelivered message never
   books twice.
@@ -83,14 +83,14 @@ flowchart TB
 
     subgraph app["Shipment.Application → Shipment.Domain"]
         direction LR
-        svc["one service per bounded context<br/>commands through the domain · *Row queries"]
+        svc["vertical slices per bounded context<br/>one file = input · endpoint · handler"]
     end
 
     db[("PostgreSQL 18<br/>a schema per context<br/>+ messaging.outbox_messages")]
 
     subgraph runner["Shipment.Runner"]
         direction LR
-        relay["outbox relay"] --> mq{{"RabbitMQ<br/>Wolverine"}} --> handlers["handlers over the same services<br/>dispatch · ordering · billing · tracking"]
+        relay["outbox relay"] --> mq{{"RabbitMQ<br/>Wolverine"}} --> handlers["handlers over the same slices<br/>dispatch · ordering · billing · tracking"]
     end
 
     osrm["🗺️ OSRM<br/>bike / car routes"]
@@ -98,7 +98,7 @@ flowchart TB
     admin --> ui
     client --> api
     ui & api --> svc
-    svc -- "EF Core 10 · one SaveChanges<br/>xmin version · outbox row in the same transaction" --> db
+    svc -- "EF Core 11 · one SaveChanges<br/>xmin version · outbox row in the same transaction" --> db
     db -- "committed messages" --> relay
     handlers --> svc
     handlers -. "courier-assigned" .-> osrm
@@ -107,7 +107,7 @@ flowchart TB
     class ui,api,svc,relay,handlers proc
 ```
 
-The Blazor pages inject the services and make no HTTP calls to their own host. The REST API is a thin adapter over the
+The Blazor pages inject the slices' handlers and make no HTTP calls to their own host. The REST API is a thin adapter over the
 same calls, so a rule is written once.
 
 ### Bounded contexts and who reads whom
@@ -170,13 +170,13 @@ stateDiagram-v2
 sequenceDiagram
     autonumber
     actor S as Store (picker)
-    participant O as OrderingService
+    participant O as FinishPicking
     participant DB as PostgreSQL
     participant R as Runner (Wolverine)
-    participant B as BillingService
-    participant D as DispatchService
+    participant B as SettleOrder
+    participant D as CreateShipment
 
-    S->>O: FinishPicking(order, packed / missing per line)
+    S->>O: order, packed / missing per line
     O->>DB: picked quantities + outbox "order-picked"<br/>(one transaction)
     R->>DB: relay committed messages
     par billing
@@ -226,9 +226,9 @@ A cancelled or failed order gets a full refund. Every entry is booked once per e
 
 | Area | Choice |
 |---|---|
-| Host & UI | .NET 10, ASP.NET Core, Blazor interactive server, Tailwind CSS v4 on Ambit's tokens (output committed), Lucide icons, light/dark |
+| Host & UI | .NET 11, ASP.NET Core, Blazor interactive server, Tailwind CSS v4 on Ambit's tokens (output committed), Lucide icons, light/dark |
 | API | Minimal API `/api/v1`, `IEndpointGroup` per context, OpenAPI `/openapi/v1.json`, Scalar, ProblemDetails |
-| Data | EF Core 10 + Npgsql, PostgreSQL 18, a schema per context, snake_case, enums as strings, `xmin` concurrency, CHECK constraints, roles in a migration |
+| Data | EF Core 11 + Npgsql, PostgreSQL 18, a schema per context, snake_case, enums as strings, `xmin` concurrency, CHECK constraints, roles in a migration |
 | Messaging | Transactional outbox → `Shipment.Runner` on Wolverine + RabbitMQ, idempotent handlers |
 | Map | Leaflet 1.9.4 (vendored) + OpenStreetMap tiles, OSRM routes, haversine distances, GeoJSON in `jsonb` |
 | Observability | Serilog, OpenTelemetry (ASP.NET Core, HTTP, Npgsql), `/health` |
@@ -237,14 +237,14 @@ A cancelled or failed order gets a full refund. Every entry is booked once per e
 ## Repository
 
 ```text
-apps/Shipment.Api/          the host: Blazor (Components/), REST API (Endpoints/), /auth, OpenAPI + Scalar, health
-apps/Shipment.Runner/       outbox relay, Wolverine on RabbitMQ, handlers over the application services
+apps/Shipment.Api/          the host: Blazor (Components/), REST API, /auth, OpenAPI + Scalar, health
+apps/Shipment.Runner/       outbox relay, Wolverine on RabbitMQ, handlers over the slices
 apps/Shipment.DbMigrator/   database, roles, EF Core migrations, Kraków demo seed
 libs/Shipment.Domain/       entities and rules per bounded context, Result/Error
 libs/Shipment.Persistence/  ShipmentDbContext, configurations, Migrations/ (the only source of the schema)
-libs/Shipment.Application/  one service per bounded context: commands and *Row queries
+libs/Shipment.Application/  vertical slices: <Context>/<VerbNoun>.cs = input, endpoint, handler
 libs/                       Geo, Messaging.Contracts, Observability, Emails
-tests/Shipment.Tests/       service and HTTP tests on a real database (./verify <group>)
+tests/Shipment.Tests/       handler and HTTP tests on a real database (./verify <group>)
 ```
 
 ## Documentation
@@ -254,12 +254,12 @@ tests/Shipment.Tests/       service and HTTP tests on a real database (./verify 
 | [`PRODUCT.md`](PRODUCT.md) | goals with "Done when", non-goals, decisions, state |
 | [`docs/domain.md`](docs/domain.md) | bounded contexts, lifecycle, missing stock, integration events, courier choice, map |
 | [`docs/design.md`](docs/design.md) | repository, request flow, database roles, schema, refusals |
-| [`docs/adr/`](docs/adr/) | decisions 0002-0013 (0013: EF Core and application services) |
+| [`docs/adr/`](docs/adr/) | decisions 0002-0014 (0013: EF Core, 0014: vertical slices) |
 | [`CLAUDE.md`](CLAUDE.md) | commands and rules for working in the repository |
 
 ## Run locally
 
-Needs the .NET SDK 10, Docker and the shared Swarm stack `hr-local` (PostgreSQL, RabbitMQ and MailPit on the network
+Needs the .NET SDK 11, Docker and the shared Swarm stack `hr-local` (PostgreSQL, RabbitMQ and MailPit on the network
 `lnet`, a gateway on 127.0.0.1). For local use only: no production in 2026 (ADR 0003).
 
 ```bash
@@ -277,7 +277,7 @@ Kraków: 6 partners, 8 pickup points, 98 products, 12 customers, 10 couriers wit
 ## Tests
 
 ```bash
-./verify <schema|platform|crm|catalog|carriers|compliance|ordering|dispatch|tracking|billing|web>
+./verify <schema|platform|crm|catalog|carriers|compliance|ordering|dispatch|tracking|billing|web|emails>
                                  # one group; needs Docker (PostgreSQL 18 in a container, schema from the migrations)
 dotnet csharpier check .
 ./scripts/inspect-code.sh        # JetBrains InspectCode, 0 findings

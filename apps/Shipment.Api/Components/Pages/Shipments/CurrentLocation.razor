@@ -3,7 +3,9 @@
    promised time. Refreshed by a timer while the shipment is on its way (no push from the database); the simulator
    switch moves the demo's courier. *@
 @implements IAsyncDisposable
-@inject TrackingService Tracking
+@inject GetShipmentTracking.Handler GetShipmentTrackingHandler
+@inject ListPings.Handler ListPingsHandler
+@inject SetSimulation.Handler SetSimulationHandler
 
 <div class="card p-4 text-sm md:col-span-2 xl:col-span-3">
     <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -130,10 +132,10 @@
     {
         try
         {
-            _tracking = (await Tracking.ListTrackingAsync(ShipmentId)).FirstOrDefault();
+            _tracking = await GetShipmentTrackingHandler.Handle(ShipmentId);
             if (_tracking is null)
                 return;
-            var pings = await Tracking.ListPingsAsync(ShipmentId);
+            var pings = await ListPingsHandler.Handle(ShipmentId);
             var ahead = _tracking.Approximate ? "approximate" : "route";
             _lines =
             [
@@ -163,7 +165,7 @@
     private async Task ToggleSimulationAsync()
     {
         _saving = true;
-        var result = await Tracking.SetSimulationAsync(new SetSimulation(ShipmentId, _tracking is not { Simulated: true }));
+        var result = await SetSimulationHandler.Handle(new SetSimulation.Command(ShipmentId, _tracking is not { Simulated: true }));
         _error = result.Error?.Message;
         _saving = false;
         await LoadAsync();

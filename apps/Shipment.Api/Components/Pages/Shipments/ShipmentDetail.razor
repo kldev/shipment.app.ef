@@ -1,9 +1,13 @@
 @page "/shipments/{Id:guid}"
-@inject DispatchService Dispatch
-@inject CrmService Crm
-@inject OrderingService Ordering
-@inject CarriersService Carriers
-@inject ComplianceService Compliance
+@inject GetShipment.Handler GetShipmentHandler
+@inject GetPickupPoint.Handler GetPickupPointHandler
+@inject GetCustomer.Handler GetCustomerHandler
+@inject ListOrderLines.Handler ListOrderLinesHandler
+@inject GetCourier.Handler GetCourierHandler
+@inject ListClearance.Handler ListClearanceHandler
+@inject AdvanceShipment.Handler AdvanceShipmentHandler
+@inject UnassignCourier.Handler UnassignCourierHandler
+@inject FailShipment.Handler FailShipmentHandler
 
 @* The shipment as CodeOpinion's example shows it: each card reads its own context's view by id (ADR 0010) and fails
    alone - origin (crm), destination and status (dispatch), customer (crm), freight (ordering), courier (carriers),
@@ -258,7 +262,7 @@ else
 
     private async Task LoadAsync()
     {
-        _shipment = await Dispatch.GetShipmentAsync(Id);
+        _shipment = await GetShipmentHandler.Handle(Id);
         if (_shipment is null)
         {
             _error = "Shipment not found.";
@@ -266,16 +270,16 @@ else
         }
         // Each card its own context and its own failure (ADR 0010).
         var shipment = _shipment;
-        _pointError = await CardAsync(async () => _point = await Crm.GetPickupPointAsync(shipment.PickupPointId));
-        _customerError = await CardAsync(async () => _customer = await Crm.GetCustomerAsync(shipment.CustomerId));
-        _linesError = await CardAsync(async () => _lines = await Ordering.ListLinesAsync(shipment.OrderId));
+        _pointError = await CardAsync(async () => _point = await GetPickupPointHandler.Handle(shipment.PickupPointId));
+        _customerError = await CardAsync(async () => _customer = await GetCustomerHandler.Handle(shipment.CustomerId));
+        _linesError = await CardAsync(async () => _lines = await ListOrderLinesHandler.Handle(shipment.OrderId));
         _courier = null;
         _clearance = null;
         if (shipment.CourierId is { } courierId)
         {
-            _courierError = await CardAsync(async () => _courier = await Carriers.GetCourierAsync(courierId));
+            _courierError = await CardAsync(async () => _courier = await GetCourierHandler.Handle(courierId));
             _clearanceError = await CardAsync(async () =>
-                _clearance = (await Compliance.ListClearanceAsync(courierId)).FirstOrDefault()
+                _clearance = (await ListClearanceHandler.Handle(courierId)).FirstOrDefault()
             );
         }
     }
@@ -304,15 +308,15 @@ else
     }
 
     private Task AdvanceAsync(ShipmentStatus status) =>
-        ActAsync(() => Dispatch.AdvanceAsync(new AdvanceShipment(Id, status, _shipment!.RowVersion, _ageChecked)));
+        ActAsync(() => AdvanceShipmentHandler.Handle(new AdvanceShipment.Command(Id, status, _shipment!.RowVersion, _ageChecked)));
 
-    private Task UnassignAsync() => ActAsync(() => Dispatch.UnassignAsync(new UnassignCourier(Id, _shipment!.RowVersion)));
+    private Task UnassignAsync() => ActAsync(() => UnassignCourierHandler.Handle(new UnassignCourier.Command(Id, _shipment!.RowVersion)));
 
     private async Task FailAsync()
     {
         _saving = true;
         _failError = null;
-        var result = await Dispatch.FailAsync(new FailShipment(Id, _reason, _shipment!.RowVersion));
+        var result = await FailShipmentHandler.Handle(new FailShipment.Command(Id, _reason, _shipment!.RowVersion));
         _saving = false;
         if (result.Error is { } error)
         {

@@ -9,6 +9,6 @@ needs data owned by several contexts.
 
 ## Decision
 
-No query that joins every context. The page calls each context's application service by the shipment id (dispatch,
+No query that joins every context. The page calls a slice of each context by the shipment id (dispatch,
 tracking, carriers, crm, compliance, billing) and composes the cards. Each card belongs to its context and can fail
 alone.

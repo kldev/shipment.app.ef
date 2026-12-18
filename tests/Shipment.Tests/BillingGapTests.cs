@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
-using Shipment.Api.Endpoints;
 using Shipment.Application.Billing;
+using Shipment.Application.Http;
 using Shipment.Domain.Common;
 
 namespace Shipment.Tests;
@@ -14,7 +14,8 @@ public sealed class BillingGapTests(ApiFixture api)
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private async Task BookAsync(Func<BillingService, Task<Result>> reaction)
+    private async Task BookAsync<THandler>(Func<THandler, Task<Result>> reaction)
+        where THandler : notnull
     {
         var result = await api.RunnerAsync(reaction);
         Assert.True(result.IsSuccess, result.Error?.Message);
@@ -39,8 +40,8 @@ public sealed class BillingGapTests(ApiFixture api)
         int toCustomerM
     )
     {
-        await BookAsync(s => s.AuthorizeAsync(Guid.NewGuid(), orderId, Ct));
-        await BookAsync(s => s.SettleAsync(Guid.NewGuid(), orderId, Ct));
+        await BookAsync<AuthorizePayment.Handler>(s => s.Handle(Guid.NewGuid(), orderId, Ct));
+        await BookAsync<SettleOrder.Handler>(s => s.Handle(Guid.NewGuid(), orderId, Ct));
         var shipment = await DispatchTests.ShipmentAsync(api, shop.Admin, orderId);
         Assert.Equal(vehicle, shipment["requiredVehicle"]!.GetValue<string>());
         var id = shipment["id"]!.GetValue<Guid>();
@@ -85,7 +86,7 @@ public sealed class BillingGapTests(ApiFixture api)
                 step,
                 ageChecked: true
             );
-        await BookAsync(s => s.SettleDeliveryAsync(Guid.NewGuid(), id, Ct));
+        await BookAsync<SettleDelivery.Handler>(s => s.Handle(Guid.NewGuid(), id, Ct));
     }
 
     [Fact]
@@ -129,8 +130,8 @@ public sealed class BillingGapTests(ApiFixture api)
             [(bread, 3), (milk, 2)],
             [1, 2]
         );
-        await BookAsync(s => s.AuthorizeAsync(Guid.NewGuid(), orderId, Ct));
-        await BookAsync(s => s.SettleAsync(Guid.NewGuid(), orderId, Ct));
+        await BookAsync<AuthorizePayment.Handler>(s => s.Handle(Guid.NewGuid(), orderId, Ct));
+        await BookAsync<SettleOrder.Handler>(s => s.Handle(Guid.NewGuid(), orderId, Ct));
         var entries = await EntriesAsync(shop.Admin, orderId);
         var refund = Assert.Single(entries, e => e["kind"]!.GetValue<string>() == "refund");
         Assert.Equal(1, refund["lineNo"]!.GetValue<int>());
@@ -161,9 +162,9 @@ public sealed class BillingGapTests(ApiFixture api)
             ApiRoutes.OrderCancel.With(orderId),
             new { reason = "Changed my mind", rowVersion = placed.RowVersion() }
         );
-        await BookAsync(s => s.AuthorizeAsync(Guid.NewGuid(), orderId, Ct));
-        await BookAsync(s =>
-            s.RefundAsync(Guid.NewGuid(), "order-cancelled", orderId, "Changed my mind", Ct)
+        await BookAsync<AuthorizePayment.Handler>(s => s.Handle(Guid.NewGuid(), orderId, Ct));
+        await BookAsync<RefundOrder.Handler>(s =>
+            s.Handle(Guid.NewGuid(), "order-cancelled", orderId, "Changed my mind", Ct)
         );
         var entries = await EntriesAsync(shop.Admin, orderId);
         Assert.Equal(3 * 500 + Fee + 150, Amount(entries, "authorization"));
@@ -185,15 +186,15 @@ public sealed class BillingGapTests(ApiFixture api)
                 .Select(_ =>
                     Task.Run(
                         () =>
-                            api.RunnerAsync<BillingService, Result>(s =>
-                                s.AuthorizeAsync(eventId, orderId, Ct)
+                            api.RunnerAsync<AuthorizePayment.Handler, Result>(s =>
+                                s.Handle(eventId, orderId, Ct)
                             ),
                         Ct
                     )
                 )
         );
         Assert.All(results, r => Assert.True(r.IsSuccess, r.Error?.Message));
-        await BookAsync(s => s.AuthorizeAsync(Guid.NewGuid(), orderId, Ct));
+        await BookAsync<AuthorizePayment.Handler>(s => s.Handle(Guid.NewGuid(), orderId, Ct));
         var entries = await EntriesAsync(shop.Admin, orderId);
         Assert.Single(entries, e => e["kind"]!.GetValue<string>() == "authorization");
         Assert.Equal(500 + Fee, Amount(entries, "authorization"));
@@ -205,15 +206,15 @@ public sealed class BillingGapTests(ApiFixture api)
         var shop = await GapShop.CreateAsync(api);
         var bread = await shop.ProductAsync("BREAD", 500);
         var orderId = await DispatchTests.PackedAsync(shop.Dispatch, [(bread, 2)], [1]);
-        await BookAsync(s => s.AuthorizeAsync(Guid.NewGuid(), orderId, Ct));
+        await BookAsync<AuthorizePayment.Handler>(s => s.Handle(Guid.NewGuid(), orderId, Ct));
         var results = await Task.WhenAll(
             Enumerable
                 .Range(0, 2)
                 .Select(_ =>
                     Task.Run(
                         () =>
-                            api.RunnerAsync<BillingService, Result>(s =>
-                                s.SettleAsync(Guid.NewGuid(), orderId, Ct)
+                            api.RunnerAsync<SettleOrder.Handler, Result>(s =>
+                                s.Handle(Guid.NewGuid(), orderId, Ct)
                             ),
                         Ct
                     )

@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text.Json.Nodes;
-using Shipment.Api.Endpoints;
+using Shipment.Application.Http;
 
 namespace Shipment.Tests;
 

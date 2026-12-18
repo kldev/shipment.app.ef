@@ -1,10 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The use cases of Shipment (ADR 0013): one service per bounded context - its commands (writes through the domain,
-       one SaveChanges with the outbox messages) and its queries (projections to rows). The host's endpoints and pages,
-       and the runner's handlers, are thin adapters over these services. No HttpContext, no ClaimsPrincipal here. -->
+  <!-- The use cases of Shipment as vertical slices (ADR 0014): a folder per bounded context, a file per operation with
+       its command, endpoint and handler. The pages, the runner and the endpoints call the same handler. The handlers
+       see no HttpContext and no ClaimsPrincipal; ASP.NET Core is here for the endpoints' mapping. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
-    <PackageReference Include="Microsoft.Extensions.Identity.Core" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Shipment.Domain/Shipment.Domain.csproj" />

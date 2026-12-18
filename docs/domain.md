@@ -31,7 +31,7 @@ flowchart LR
 ```
 
 An arrow means "reads the data of". A lower module never reads a higher one; when it must react to one, the higher
-module enqueues an **integration event** (ADR 0007) and the runner calls the lower module's application service.
+module enqueues an **integration event** (ADR 0007) and the runner calls the lower module's slice.
 
 ## Modules (dependency order)
 
@@ -79,7 +79,7 @@ The catalog **lists** a product as available, but the store may not have it on t
 picking: the picker marks a line (or part of its quantity) as **missing**. When picking ends:
 
 1. `ordering` sets the picked quantities and enqueues `order-picked` with the missing lines.
-2. `billing` (runner → `BillingService`) charges only what was picked and records a **refund** for the missing
+2. `billing` (runner → `SettleOrder`) charges only what was picked and records a **refund** for the missing
    lines (the payment itself is simulated - no payment provider).
 3. `notifications` e-mails the customer (MailPit): what will be delivered, what was missing, the refund amount.
 4. `dispatch` creates the shipment for what is left; nothing left = the order is cancelled and fully refunded.
