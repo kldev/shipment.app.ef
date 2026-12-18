@@ -139,7 +139,10 @@ public static class PlaceOrder
                 address.Latitude,
                 address.Longitude
             );
-            var fee = DeliveryFeeBand.FeeFor(await db.DeliveryFeeBands.ToListAsync(ct), distance);
+            var fee = DeliveryFeeBand.FeeFor(
+                await db.DeliveryFeeBands.AsNoTracking().ToListAsync(ct),
+                distance
+            );
             if (fee is null)
                 return Error.Validation(
                     $"The address is too far from the pickup point ({distance / 1000m:0.#} km)."

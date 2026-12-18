@@ -46,16 +46,22 @@ public static class GetCourierPayouts
             CancellationToken ct = default
         )
         {
-            var entries = await Ledger.BookedAsync(factory, from, to, null, ct);
+            await using var db = await factory.CreateDbContextAsync(ct);
+            var entries = await db
+                .LedgerEntries.AsNoTracking()
+                .BookedBetween(from, to)
+                .ToListAsync(ct);
             var payouts = entries
                 .Where(e => e is { Kind: EntryKind.Payout, CourierId: not null })
                 .ToList();
             var ids = payouts.Select(e => e.CourierId!.Value).Distinct().ToList();
-            await using var db = await factory.CreateDbContextAsync(ct);
             var couriers = await db
-                .Couriers.Where(c => ids.Contains(c.Id))
+                .Couriers.AsNoTracking()
+                .Where(c => ids.Contains(c.Id))
                 .ToDictionaryAsync(c => c.Id, ct);
-            var rates = await db.PayoutRates.ToDictionaryAsync(r => r.VehicleType, ct);
+            var rates = await db
+                .PayoutRates.AsNoTracking()
+                .ToDictionaryAsync(r => r.VehicleType, ct);
             return payouts
                 .GroupBy(e => e.CourierId!.Value)
                 .Select(g =>

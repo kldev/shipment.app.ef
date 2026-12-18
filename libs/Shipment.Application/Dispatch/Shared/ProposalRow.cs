@@ -37,10 +37,9 @@ internal static class Proposals
             .FirstOrDefaultAsync(s => s.Id == shipmentId, ct);
         if (shipment is not { Status: ShipmentStatus.Available })
             return [];
-        var required = await db.VehicleTypes.FirstAsync(
-            v => v.Code == shipment.RequiredVehicle,
-            ct
-        );
+        var required = await db
+            .VehicleTypes.AsNoTracking()
+            .FirstAsync(v => v.Code == shipment.RequiredVehicle, ct);
         var candidates = await db
             .Couriers.AsNoTracking()
             .Where(c => c.ShiftStatus == ShiftStatus.Available)
@@ -50,13 +49,11 @@ internal static class Proposals
         if (candidates.Count == 0)
             return [];
 
+        var ids = candidates.Select(x => x.c.Id).ToList();
         var cleared = (
-            await Clearances.ReadAsync(
-                db,
-                candidates.Select(x => x.c.Id).ToList(),
-                OperatorTime.Today(now),
-                ct
-            )
+            await db
+                .Couriers.Where(c => ids.Contains(c.Id))
+                .ToClearancesAsync(db, OperatorTime.Today(now), ct)
         )
             .Where(c => c.Cleared)
             .Select(c => c.CourierId)

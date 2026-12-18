@@ -1,6 +1,4 @@
-using Microsoft.EntityFrameworkCore;
 using Shipment.Domain.Platform;
-using Shipment.Persistence;
 
 namespace Shipment.Application.Platform;
 
@@ -15,12 +13,9 @@ public sealed record SignInUser(
 
 internal static class SignInUsers
 {
-    public static Task<User?> FindAsync(ShipmentDbContext db, string username, CancellationToken ct)
+    extension(User user)
     {
-        var name = username.Trim().ToLowerInvariant();
-        return db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Username == name, ct);
+        public SignInUser ToSignInUser() =>
+            new(user.Id, user.Username, user.Email, user.DisplayName, user.Role);
     }
-
-    public static SignInUser Of(User user) =>
-        new(user.Id, user.Username, user.Email, user.DisplayName, user.Role);
 }

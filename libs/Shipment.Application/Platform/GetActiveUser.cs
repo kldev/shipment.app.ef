@@ -12,7 +12,7 @@ public static class GetActiveUser
         public async Task<UserRow?> Handle(Guid id, CancellationToken ct = default)
         {
             await using var db = await factory.CreateDbContextAsync(ct);
-            return await UserRows.ActiveAsync(db, id, ct);
+            return await db.Users.Active().Where(u => u.Id == id).ToRows().FirstOrDefaultAsync(ct);
         }
     }
 }

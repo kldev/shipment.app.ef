@@ -57,131 +57,129 @@ public sealed record TrackingRow(
 
 internal static class TrackingRows
 {
-    public static async Task<IReadOnlyList<TrackingRow>> ReadAsync(
-        ShipmentDbContext db,
-        Guid? shipmentId,
-        ShipmentStatus? status,
-        DateTimeOffset now,
-        CancellationToken ct
-    )
+    extension(IQueryable<Delivery> shipments)
     {
-        var routes = db.Routes.AsQueryable();
-        if (shipmentId is { } id)
-            routes = routes.Where(r => r.ShipmentId == id);
-        var rows = await routes
-            .Join(db.Shipments, r => r.ShipmentId, s => s.Id, (r, s) => new { r, s })
-            .Where(x => status == null || x.s.Status == status)
-            .OrderBy(x => x.s.CreatedAt)
-            .Take(200)
-            .Select(x => new
-            {
-                x.r,
-                x.s,
-                // ReSharper disable once AccessToDisposedClosure - an expression tree, translated to SQL before the context is disposed
-                Courier = db
-                    .Couriers.Where(c => c.Id == x.r.CourierId)
-                    .Select(c => new
-                    {
-                        c.DisplayName,
-                        c.VehicleType,
-                        c.LastLatitude,
-                        c.LastLongitude,
-                        c.LastPositionAt,
-                    })
-                    .FirstOrDefault(),
-                // ReSharper disable once AccessToDisposedClosure - an expression tree, translated to SQL before the context is disposed
-                Ping = db
-                    .Pings.Where(p => p.ShipmentId == x.r.ShipmentId)
-                    .OrderByDescending(p => p.Id)
-                    .Select(p => new
-                    {
-                        p.Latitude,
-                        p.Longitude,
-                        p.RecordedAt,
-                    })
-                    .FirstOrDefault(),
-            })
-            .ToListAsync(ct);
-        return rows.Select(x =>
-            {
-                var (r, s) = (x.r, x.s);
-                var leftToPickup =
-                    s.Status == ShipmentStatus.CourierAssigned
-                        ? Math.Max(
-                            r.ToPickupDistanceM
-                                - (r.SimLeg == RouteLeg.ToPickup ? r.SimTravelledM : 0),
-                            0
-                        )
-                        : 0;
-                var leftToCustomer = s.Status switch
+        public async Task<IReadOnlyList<TrackingRow>> ToTrackingAsync(
+            ShipmentDbContext db,
+            DateTimeOffset now,
+            CancellationToken ct
+        )
+        {
+            var rows = await shipments
+                .AsNoTracking()
+                .Join(db.Routes, s => s.Id, r => r.ShipmentId, (s, r) => new { r, s })
+                .OrderBy(x => x.s.CreatedAt)
+                .Take(200)
+                .Select(x => new
                 {
-                    ShipmentStatus.CourierAssigned or ShipmentStatus.ArrivedAtPickup =>
-                        r.ToCustomerDistanceM,
-                    ShipmentStatus.PickedUp => Math.Max(
-                        r.ToCustomerDistanceM
-                            - (r.SimLeg == RouteLeg.ToCustomer ? r.SimTravelledM : 0),
-                        0
-                    ),
-                    _ => 0,
-                };
-                var remainingS = s.IsActive
-                    ? Seconds(leftToPickup, r.ToPickupDistanceM, r.ToPickupDurationS)
-                        + Seconds(leftToCustomer, r.ToCustomerDistanceM, r.ToCustomerDurationS)
-                    : 0;
-                DateTimeOffset? eta = s.Status switch
+                    x.r,
+                    x.s,
+                    // ReSharper disable once AccessToDisposedClosure - an expression tree, translated to SQL before the context is disposed
+                    Courier = db
+                        .Couriers.Where(c => c.Id == x.r.CourierId)
+                        .Select(c => new
+                        {
+                            c.DisplayName,
+                            c.VehicleType,
+                            c.LastLatitude,
+                            c.LastLongitude,
+                            c.LastPositionAt,
+                        })
+                        .FirstOrDefault(),
+                    // ReSharper disable once AccessToDisposedClosure - an expression tree, translated to SQL before the context is disposed
+                    Ping = db
+                        .Pings.Where(p => p.ShipmentId == x.r.ShipmentId)
+                        .OrderByDescending(p => p.Id)
+                        .Select(p => new
+                        {
+                            p.Latitude,
+                            p.Longitude,
+                            p.RecordedAt,
+                        })
+                        .FirstOrDefault(),
+                })
+                .ToListAsync(ct);
+            return rows.Select(x =>
                 {
-                    ShipmentStatus.Delivered => s.DeliveredAt,
-                    ShipmentStatus.Failed => null,
-                    _ => now.AddSeconds(remainingS),
-                };
-                return new TrackingRow(
-                    r.ShipmentId,
-                    s.Code,
-                    s.Status,
-                    s.OrderCode,
-                    s.CustomerName,
-                    s.PartnerName,
-                    s.PickupPointName,
-                    s.DropoffAddressLine,
-                    r.CourierId,
-                    x.Courier?.DisplayName,
-                    x.Courier?.VehicleType,
-                    r.Profile,
-                    r.Approximate,
-                    r.ToPickup,
-                    r.ToPickupDistanceM,
-                    r.ToPickupDurationS,
-                    r.ToCustomer,
-                    r.ToCustomerDistanceM,
-                    r.ToCustomerDurationS,
-                    r.Simulated,
-                    s.PickupLatitude,
-                    s.PickupLongitude,
-                    s.DropoffLatitude,
-                    s.DropoffLongitude,
-                    x.Ping?.Latitude ?? x.Courier?.LastLatitude,
-                    x.Ping?.Longitude ?? x.Courier?.LastLongitude,
-                    x.Ping?.RecordedAt ?? x.Courier?.LastPositionAt,
-                    s.Status switch
+                    var (r, s) = (x.r, x.s);
+                    var leftToPickup =
+                        s.Status == ShipmentStatus.CourierAssigned
+                            ? Math.Max(
+                                r.ToPickupDistanceM
+                                    - (r.SimLeg == RouteLeg.ToPickup ? r.SimTravelledM : 0),
+                                0
+                            )
+                            : 0;
+                    var leftToCustomer = s.Status switch
                     {
                         ShipmentStatus.CourierAssigned or ShipmentStatus.ArrivedAtPickup =>
-                            NextStop.Pickup,
-                        ShipmentStatus.PickedUp or ShipmentStatus.ArrivedAtCustomer =>
-                            NextStop.Customer,
-                        _ => null,
-                    },
-                    leftToPickup + leftToCustomer,
-                    remainingS,
-                    eta,
-                    r.PromisedAt,
-                    r.ComputedAt,
-                    s.AssignedAt,
-                    s.PickedUpAt,
-                    s.DeliveredAt,
-                    eta > r.PromisedAt
-                );
-            })
-            .ToList();
+                            r.ToCustomerDistanceM,
+                        ShipmentStatus.PickedUp => Math.Max(
+                            r.ToCustomerDistanceM
+                                - (r.SimLeg == RouteLeg.ToCustomer ? r.SimTravelledM : 0),
+                            0
+                        ),
+                        _ => 0,
+                    };
+                    var remainingS = s.IsActive
+                        ? Seconds(leftToPickup, r.ToPickupDistanceM, r.ToPickupDurationS)
+                            + Seconds(leftToCustomer, r.ToCustomerDistanceM, r.ToCustomerDurationS)
+                        : 0;
+                    DateTimeOffset? eta = s.Status switch
+                    {
+                        ShipmentStatus.Delivered => s.DeliveredAt,
+                        ShipmentStatus.Failed => null,
+                        _ => now.AddSeconds(remainingS),
+                    };
+                    return new TrackingRow(
+                        r.ShipmentId,
+                        s.Code,
+                        s.Status,
+                        s.OrderCode,
+                        s.CustomerName,
+                        s.PartnerName,
+                        s.PickupPointName,
+                        s.DropoffAddressLine,
+                        r.CourierId,
+                        x.Courier?.DisplayName,
+                        x.Courier?.VehicleType,
+                        r.Profile,
+                        r.Approximate,
+                        r.ToPickup,
+                        r.ToPickupDistanceM,
+                        r.ToPickupDurationS,
+                        r.ToCustomer,
+                        r.ToCustomerDistanceM,
+                        r.ToCustomerDurationS,
+                        r.Simulated,
+                        s.PickupLatitude,
+                        s.PickupLongitude,
+                        s.DropoffLatitude,
+                        s.DropoffLongitude,
+                        x.Ping?.Latitude ?? x.Courier?.LastLatitude,
+                        x.Ping?.Longitude ?? x.Courier?.LastLongitude,
+                        x.Ping?.RecordedAt ?? x.Courier?.LastPositionAt,
+                        s.Status switch
+                        {
+                            ShipmentStatus.CourierAssigned or ShipmentStatus.ArrivedAtPickup =>
+                                NextStop.Pickup,
+                            ShipmentStatus.PickedUp or ShipmentStatus.ArrivedAtCustomer =>
+                                NextStop.Customer,
+                            _ => null,
+                        },
+                        leftToPickup + leftToCustomer,
+                        remainingS,
+                        eta,
+                        r.PromisedAt,
+                        r.ComputedAt,
+                        s.AssignedAt,
+                        s.PickedUpAt,
+                        s.DeliveredAt,
+                        eta > r.PromisedAt
+                    );
+                })
+                .ToList();
+        }
     }
 
     /// <summary>The router's time for the part of a leg still ahead (left / leg length).</summary>

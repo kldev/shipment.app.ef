@@ -27,12 +27,7 @@ public static class GetCourier
         {
             await using var db = await factory.CreateDbContextAsync(ct);
             return (
-                await CourierRows.ReadAsync(
-                    db,
-                    db.Couriers.Where(c => c.Id == id),
-                    time.GetUtcNow(),
-                    ct
-                )
+                await db.Couriers.Where(c => c.Id == id).ToRowsAsync(db, time.GetUtcNow(), ct)
             ).FirstOrDefault();
         }
     }

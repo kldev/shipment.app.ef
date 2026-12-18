@@ -50,16 +50,15 @@ public static class ListOrders
         {
             filter ??= new Filter();
             await using var db = await factory.CreateDbContextAsync(ct);
-            var orders = db.Orders.AsNoTracking().Include(o => o.Lines).AsQueryable();
-            if (filter.Status is { } status)
-                orders = orders.Where(o => o.Status == status);
-            if (filter.CustomerId is { } customer)
-                orders = orders.Where(o => o.CustomerId == customer);
-            if (filter.PartnerId is { } partner)
-                orders = orders.Where(o => o.PartnerId == partner);
-            if (filter.PickupPointId is { } point)
-                orders = orders.Where(o => o.PickupPointId == point);
-            var list = await orders
+            var list = await db
+                .Orders.AsNoTracking()
+                .Include(o => o.Lines)
+                .WhereIf(filter.Status is not null, o => o.Status == filter.Status)
+                .WhereIf(filter.CustomerId is not null, o => o.CustomerId == filter.CustomerId)
+                .WhereIf(filter.PartnerId is not null, o => o.PartnerId == filter.PartnerId)
+                .WhereIf(filter.PickupPointId is not null, o =>
+                    o.PickupPointId == filter.PickupPointId
+                )
                 .OrderByDescending(o => o.PlacedAt)
                 .ThenBy(o => o.Id)
                 .Take(Math.Clamp(take, 1, Lists.Max))

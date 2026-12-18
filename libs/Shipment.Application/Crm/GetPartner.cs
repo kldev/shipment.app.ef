@@ -25,9 +25,7 @@ public static class GetPartner
         public async Task<PartnerRow?> Handle(Guid id, CancellationToken ct = default)
         {
             await using var db = await factory.CreateDbContextAsync(ct);
-            return await PartnerRows
-                .Of(db, db.Partners.Where(p => p.Id == id))
-                .FirstOrDefaultAsync(ct);
+            return await db.Partners.Where(p => p.Id == id).ToRows(db).FirstOrDefaultAsync(ct);
         }
     }
 }

@@ -28,9 +28,7 @@ public static class GetCustomer
         public async Task<CustomerRow?> Handle(Guid id, CancellationToken ct = default)
         {
             await using var db = await factory.CreateDbContextAsync(ct);
-            return await CustomerRows
-                .Of(db.Customers.Where(c => c.Id == id))
-                .FirstOrDefaultAsync(ct);
+            return await db.Customers.Where(c => c.Id == id).ToRows().FirstOrDefaultAsync(ct);
         }
     }
 }

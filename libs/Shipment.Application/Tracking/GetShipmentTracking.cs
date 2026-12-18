@@ -29,7 +29,9 @@ public static class GetShipmentTracking
         public async Task<TrackingRow?> Handle(Guid shipmentId, CancellationToken ct = default)
         {
             await using var db = await factory.CreateDbContextAsync(ct);
-            var rows = await TrackingRows.ReadAsync(db, shipmentId, null, time.GetUtcNow(), ct);
+            var rows = await db
+                .Shipments.Where(s => s.Id == shipmentId)
+                .ToTrackingAsync(db, time.GetUtcNow(), ct);
             return rows.FirstOrDefault();
         }
     }

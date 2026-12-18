@@ -54,40 +54,35 @@ public static class ListProducts
         )
         {
             await using var db = await factory.CreateDbContextAsync(ct);
-            var products = db.Products.AsQueryable();
-            if (partnerId is { } partner)
-                products = products.Where(p => p.PartnerId == partner);
-            if (Text.Clean(category) is { } wanted)
-                products = products.Where(p => p.Category == wanted);
-            if (listedAvailable is { } listed)
-                products = products.Where(p => p.ListedAvailable == listed);
-            return await Rows(db, products.OrderBy(p => p.Category).ThenBy(p => p.Name).Take(1000))
+            var wanted = Text.Clean(category);
+            return await db
+                .Products.WhereIf(partnerId is not null, p => p.PartnerId == partnerId)
+                .WhereIf(wanted is not null, p => p.Category == wanted)
+                .WhereIf(listedAvailable is not null, p => p.ListedAvailable == listedAvailable)
+                .OrderBy(p => p.Category)
+                .ThenBy(p => p.Name)
+                .Take(1000)
+                .Select(p => new ProductRow(
+                    p.Id,
+                    p.PartnerId,
+                    // ReSharper disable once AccessToDisposedClosure - an expression tree, translated to SQL before the context is disposed
+                    db.Partners.Where(partner => partner.Id == p.PartnerId)
+                        .Select(partner => partner.Name)
+                        .First(),
+                    p.Sku,
+                    p.Name,
+                    p.Category,
+                    p.Description,
+                    p.PriceMinor,
+                    Product.Currency,
+                    p.WeightG,
+                    p.SizeClass,
+                    p.AgeRestricted,
+                    p.ListedAvailable,
+                    p.CreatedAt,
+                    p.Version
+                ))
                 .ToListAsync(ct);
         }
-
-        // A scalar subquery, not a join: the products keep the order the caller gave them.
-        private static IQueryable<ProductRow> Rows(
-            ShipmentDbContext db,
-            IQueryable<Product> products
-        ) =>
-            products.Select(p => new ProductRow(
-                p.Id,
-                p.PartnerId,
-                db.Partners.Where(partner => partner.Id == p.PartnerId)
-                    .Select(partner => partner.Name)
-                    .First(),
-                p.Sku,
-                p.Name,
-                p.Category,
-                p.Description,
-                p.PriceMinor,
-                Product.Currency,
-                p.WeightG,
-                p.SizeClass,
-                p.AgeRestricted,
-                p.ListedAvailable,
-                p.CreatedAt,
-                p.Version
-            ));
     }
 }

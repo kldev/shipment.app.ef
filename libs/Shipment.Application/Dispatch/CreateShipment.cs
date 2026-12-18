@@ -36,7 +36,10 @@ public static class CreateShipment
 
             var freight = order.ToRow(time.GetUtcNow());
             var largest = freight.LargestSizeClass ?? SizeClass.S;
-            var vehicles = await db.VehicleTypes.OrderBy(v => v.SortOrder).ToListAsync(ct);
+            var vehicles = await db
+                .VehicleTypes.AsNoTracking()
+                .OrderBy(v => v.SortOrder)
+                .ToListAsync(ct);
             var vehicle = vehicles.FirstOrDefault(v =>
                 v.Carries(freight.WeightG, largest, freight.DistanceM)
             ) ?? vehicles[^1];

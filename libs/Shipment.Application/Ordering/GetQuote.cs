@@ -53,7 +53,10 @@ public static class GetQuote
                 address.Latitude,
                 address.Longitude
             );
-            var fee = DeliveryFeeBand.FeeFor(await db.DeliveryFeeBands.ToListAsync(ct), distance);
+            var fee = DeliveryFeeBand.FeeFor(
+                await db.DeliveryFeeBands.AsNoTracking().ToListAsync(ct),
+                distance
+            );
             return new QuoteRow(distance, fee, fee is not null);
         }
     }

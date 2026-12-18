@@ -32,7 +32,9 @@ public static class ListTracking
         )
         {
             await using var db = await factory.CreateDbContextAsync(ct);
-            return await TrackingRows.ReadAsync(db, null, status, time.GetUtcNow(), ct);
+            return await db
+                .Shipments.WhereIf(status is not null, s => s.Status == status)
+                .ToTrackingAsync(db, time.GetUtcNow(), ct);
         }
     }
 }

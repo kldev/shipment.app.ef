@@ -46,7 +46,11 @@ public static class GetDailySummary
             CancellationToken ct = default
         )
         {
-            var entries = await Ledger.BookedAsync(factory, from, to, null, ct);
+            await using var db = await factory.CreateDbContextAsync(ct);
+            var entries = await db
+                .LedgerEntries.AsNoTracking()
+                .BookedBetween(from, to)
+                .ToListAsync(ct);
             return entries
                 .GroupBy(e => OperatorTime.Today(e.BookedAt))
                 .OrderBy(g => g.Key)

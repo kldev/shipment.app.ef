@@ -24,7 +24,7 @@ public static class ListUsers
         public async Task<IReadOnlyList<UserRow>> Handle(CancellationToken ct = default)
         {
             await using var db = await factory.CreateDbContextAsync(ct);
-            return await db.Users.OrderBy(u => u.DisplayName).Select(UserRows.Row).ToListAsync(ct);
+            return await db.Users.OrderBy(u => u.DisplayName).ToRows().ToListAsync(ct);
         }
     }
 }

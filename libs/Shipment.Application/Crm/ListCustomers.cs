@@ -26,8 +26,10 @@ public static class ListCustomers
         public async Task<IReadOnlyList<CustomerRow>> Handle(CancellationToken ct = default)
         {
             await using var db = await factory.CreateDbContextAsync(ct);
-            return await CustomerRows
-                .Of(db.Customers.OrderBy(c => c.DisplayName).Take(Lists.Max))
+            return await db
+                .Customers.OrderBy(c => c.DisplayName)
+                .Take(Lists.Max)
+                .ToRows()
                 .ToListAsync(ct);
         }
     }
