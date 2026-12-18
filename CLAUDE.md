@@ -2,9 +2,9 @@
 
 Shipment - a delivery operator's back office like Glovo: a standard .NET 11 project on EF Core and PostgreSQL, Blazor
 in one host, with Ambit's look.
-What and why: `PRODUCT.md` (mirrors the SDD project "Shipment" in the DC wiki, http://127.0.0.1:9494/wiki/sdd);
-the domain: `docs/domain.md`; how it is built: `docs/design.md`, `docs/adr/`. **Everything in English**: UI texts,
-docs, ADRs, comments, SQL messages. Agent prompts for the specs: `.instructions/NNN-slug.md` (local, not committed).
+What and why: `PRODUCT.md`; what a feature must do: its spec in `docs/specs/`; the domain: `docs/domain.md`; how it is
+built: `docs/design.md`, `docs/adr/`. **Everything in English**: UI texts, docs, ADRs, comments, SQL messages. The docs are
+complete in the repository: never point to a wiki or a file outside it.
 Local only - no Kubernetes, no image workflows (ADR 0003).
 
 ## Commands
@@ -66,4 +66,12 @@ build and test settings.
 - `TreatWarningsAsErrors`, central package versions (`Directory.Packages.props`), libraries by `ProjectReference`.
 - Husky: pre-commit only = CSharpier + build. No pre-push hook - run `./scripts/inspect-code.sh` yourself before a push.
 - Per module: tests for success, every validation, 409 version, 404; e2e in the browser with screenshots in
-  `docs/screens/`; then `PRODUCT.md` state and the SDD spec's criteria with evidence.
+  `docs/screens/`.
+
+## Specs (ADR 0012, `docs/specs/README.md`)
+
+- Before a feature: read its spec. No spec, or status `draft`: write or finish it from `docs/specs/_template.md` and get the
+  author's approval first; do not answer its open questions yourself.
+- Tick a criterion only after you ran its proof and it passed. All ticked: status `done` with the date, then the table in
+  `docs/specs/README.md` and the state in `PRODUCT.md`.
+- A change of a finished feature updates its spec in the same commit; a fix or refactoring that keeps the behaviour does not.

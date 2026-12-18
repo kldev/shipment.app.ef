@@ -5,7 +5,8 @@ namespace Shipment.Runner.Dispatch;
 
 /// <summary>
 /// The dispatch events, logged as the runner takes them (see <c>OrderEventsHandler</c>). Ordering reacts to the status
-/// changes (<c>OrderCompleteHandler</c>); tracking, billing and notifications add theirs with specs 005-007.
+/// changes (<c>OrderCompleteHandler</c>), tracking to the assignment (<c>RouteFetchHandler</c>), billing to a failure and
+/// the delivery (<c>BillingHandler</c>); the delivered e-mail comes with spec 007.
 /// </summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)] // found by Wolverine's handler discovery
 public static class DispatchEventsHandler

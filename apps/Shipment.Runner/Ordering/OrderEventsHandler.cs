@@ -5,9 +5,8 @@ namespace Shipment.Runner.Ordering;
 
 /// <summary>
 /// The order events, logged as the runner takes them. Wolverine combines every handler of a message type into one
-/// (dispatch's <c>ShipmentCreateHandler</c> is the other one of order-picked); billing and notifications add theirs
-/// with specs 006 and 007. Until someone reacts, the log line acknowledges the event, so it never waits in the dead
-/// letters.
+/// (dispatch's <c>ShipmentCreateHandler</c> and <c>BillingHandler</c> react to them too; the customer's e-mails come with
+/// spec 007). An event nobody else reacts to is acknowledged by the log line, so it never waits in the dead letters.
 /// </summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)] // found by Wolverine's handler discovery
 public static class OrderEventsHandler

@@ -2,7 +2,7 @@ namespace Shipment.Web.Startup.Commands;
 
 /// <summary>
 /// <c>dotnet Shipment.Web.dll healthcheck</c>: the aspnet image has no curl, so the Docker HEALTHCHECK calls the app's own
-/// <c>/health</c> endpoint through this mode (as in Tech Lead Wiki).
+/// <c>/health</c> endpoint through this mode.
 /// </summary>
 internal static class HealthCheckCommand
 {
