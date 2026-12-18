@@ -7,9 +7,9 @@ ARG CONFIGURATION=Release
 ENV HUSKY=0
 WORKDIR /src
 
-# 1) Only what restore needs - cached until dependencies change. Keep the list the closure of Shipment.Api's references.
+# 1) Only what restore needs - cached until dependencies change. Keep the list the closure of Shipment.Web's references.
 COPY global.json Directory.Build.props Directory.Packages.props nuget.config ./
-COPY apps/Shipment.Api/Shipment.Api.csproj apps/Shipment.Api/
+COPY apps/Shipment.Web/Shipment.Web.csproj apps/Shipment.Web/
 COPY libs/Shipment.Application/Shipment.Application.csproj libs/Shipment.Application/
 COPY libs/Shipment.Domain/Shipment.Domain.csproj libs/Shipment.Domain/
 COPY libs/Shipment.Geo/Shipment.Geo.csproj libs/Shipment.Geo/
@@ -17,12 +17,12 @@ COPY libs/Shipment.Messaging.Contracts/Shipment.Messaging.Contracts.csproj libs/
 COPY libs/Shipment.Observability/Shipment.Observability.csproj libs/Shipment.Observability/
 COPY libs/Shipment.Observability.AspNetCore/Shipment.Observability.AspNetCore.csproj libs/Shipment.Observability.AspNetCore/
 COPY libs/Shipment.Persistence/Shipment.Persistence.csproj libs/Shipment.Persistence/
-RUN dotnet restore apps/Shipment.Api/Shipment.Api.csproj
+RUN dotnet restore apps/Shipment.Web/Shipment.Web.csproj
 
 # 2) Sources and publish.
 COPY libs/ libs/
 COPY apps/ apps/
-RUN dotnet publish apps/Shipment.Api/Shipment.Api.csproj \
+RUN dotnet publish apps/Shipment.Web/Shipment.Web.csproj \
     --configuration $CONFIGURATION \
     --no-restore \
     --output /app/publish \
@@ -42,6 +42,6 @@ USER $APP_UID
 
 # No curl in the aspnet image: the app checks its own /health (HealthCheckCommand).
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-    CMD ["dotnet", "Shipment.Api.dll", "healthcheck"]
+    CMD ["dotnet", "Shipment.Web.dll", "healthcheck"]
 
-ENTRYPOINT ["dotnet", "Shipment.Api.dll"]
+ENTRYPOINT ["dotnet", "Shipment.Web.dll"]

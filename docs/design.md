@@ -3,7 +3,7 @@
 ## Repository
 
 ```text
-apps/Shipment.Api/          host: Blazor (Components/) on the slices' handlers, the REST API of the slices, /auth,
+apps/Shipment.Web/          host: Blazor (Components/) on the slices' handlers, the REST API of the slices, /auth,
                             OpenAPI + Scalar, health; Program.cs lists the areas, the code is in Startup/
 apps/Shipment.Runner/       runner: outbox relay, Wolverine on RabbitMQ, handlers over the slices
 apps/Shipment.DbMigrator/   prepare | migrate [--seed] | finish (migrator role, database, EF Core migrations, demo

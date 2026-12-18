@@ -25,7 +25,7 @@ trap 'rm -f "$report"' EXIT
 # Generated code (EF Core migrations, Lucide icons) and the shared libraries copied from other projects -
 # observability, monitoring, the RabbitMQ management client and e-mails (Ambit, libs/README.md).
 # They are inspected where they change first; here it would only report the parts Shipment does not use (yet).
-excluded="apps/Shipment.Api/Components/Ui/LucideIcons.g.cs;libs/Shipment.Persistence/Migrations/**"
+excluded="apps/Shipment.Web/Components/Ui/LucideIcons.g.cs;libs/Shipment.Persistence/Migrations/**"
 excluded+=";libs/Shipment.Observability/**;libs/Shipment.Observability.AspNetCore/**;libs/Shipment.Monitoring/**"
 excluded+=";libs/Shipment.RabbitMq.Management/**;libs/Shipment.Emails/**"
 

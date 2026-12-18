@@ -4,7 +4,7 @@ Status: accepted (2026-10-29)
 
 ## Decision
 
-`apps/Shipment.Api` serves the Blazor interactive server front, the REST API (`/api/v1`, OpenAPI at
+`apps/Shipment.Web` serves the Blazor interactive server front, the REST API (`/api/v1`, OpenAPI at
 `/openapi/v1.json`, Scalar at `/scalar/`), `/auth` and `/health`. Pages inject the slices' handlers and call them
 in process; the endpoints are thin adapters over the same services (ADR 0013). One session cookie serves both.
 

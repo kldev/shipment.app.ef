@@ -1,6 +1,6 @@
 # libs
 
-Code shared by Shipment's processes (the host `apps/Shipment.Api` and the runner `apps/Shipment.Runner`). The
+Code shared by Shipment's processes (the host `apps/Shipment.Web` and the runner `apps/Shipment.Runner`). The
 libraries are added to projects by `ProjectReference`, not NuGet. Package versions are in `Directory.Packages.props`.
 
 | Project | What is in it |
