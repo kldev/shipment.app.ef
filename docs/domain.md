@@ -30,7 +30,7 @@ flowchart LR
     notifications --> ordering & dispatch & billing
 ```
 
-`notifications` is planned ([spec 007](specs/007-customer-emails.md)): today its events are raised, but no e-mail is sent.
+`notifications` is not built ([spec 007](specs/007-customer-emails.md), rejected): its events are raised, but no e-mail is sent.
 An arrow means "reads the data of". A lower module never reads a higher one; when it must react to one, the higher
 module enqueues an **integration event** (ADR 0007) and the runner calls the lower module's slice.
 
@@ -47,7 +47,7 @@ module enqueues an **integration event** (ADR 0007) and the runner calls the low
 | 40 | `dispatch` | the shipment: pickup point → drop-off, required vehicle, courier assignment, lifecycle | Shipments, shipment detail |
 | 50 | `tracking` | the route of a shipment (geometry, distance, duration from OSRM), position pings, ETA, timeline | Live tracking, map cards |
 | 60 | `billing` | customer charge and refunds, delivery fee, partner commission, courier payout | Billing |
-| 70 | `notifications` (planned, spec 007) | e-mails sent (one per event and recipient - idempotency) | e-mail log |
+| 70 | `notifications` (not built, spec 007 rejected) | e-mails sent (one per event and recipient - idempotency) | e-mail log |
 
 Common to every module (ADR 0013): tables in the schema `<module>`, the rules in `Shipment.Domain.<Module>`, the use
 cases in `Shipment.Application.<Module>`; `xmin` as the row version (stale → 409); a missing row → 404; amounts in minor units (`bigint`, grosze) with a currency `PLN`; coordinates as `numeric(9,6)`; times `timestamptz`.
@@ -82,7 +82,7 @@ picking: the picker marks a line (or part of its quantity) as **missing**. When 
 1. `ordering` sets the picked quantities and enqueues `order-picked` with the missing lines.
 2. `billing` (runner → `SettleOrder`) charges only what was picked and records a **refund** for the missing
    lines (the payment itself is simulated - no payment provider).
-3. `notifications` (planned) e-mails the customer (MailPit): what will be delivered, what was missing, the refund amount.
+3. `notifications` (not built) e-mails the customer (MailPit): what will be delivered, what was missing, the refund amount.
 4. `dispatch` creates the shipment for what is left; nothing left = the order is cancelled and fully refunded.
 
 ## Integration events

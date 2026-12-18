@@ -1,7 +1,7 @@
 # 007. E-mails to customers
 
-Status: draft. Nothing of the sending is built yet; only the templates exist. The criteria below are a proposal taken
-from `docs/domain.md`, to be approved by the author.
+Status: rejected (2026-12-18) - the author decided not to build it. Only the templates exist (`libs/Shipment.Emails`,
+`./verify emails`); no e-mail is sent. The text below stays as the record of the proposal.
 
 ## Goal
 
