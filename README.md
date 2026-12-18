@@ -252,9 +252,10 @@ tests/Shipment.Tests/       handler and HTTP tests on a real database (./verify 
 | Document | What is in it |
 |---|---|
 | [`PRODUCT.md`](PRODUCT.md) | goals with "Done when", non-goals, decisions, state |
+| [`docs/specs/`](docs/specs/README.md) | a spec per feature: scope, acceptance criteria and their proofs |
 | [`docs/domain.md`](docs/domain.md) | bounded contexts, lifecycle, missing stock, integration events, courier choice, map |
 | [`docs/design.md`](docs/design.md) | repository, request flow, database roles, schema, refusals |
-| [`docs/adr/`](docs/adr/) | decisions 0002-0014 (0013: EF Core, 0014: vertical slices) |
+| [`docs/adr/`](docs/adr/) | decisions 0002-0014 (0012: specs, 0013: EF Core, 0014: vertical slices) |
 | [`CLAUDE.md`](CLAUDE.md) | commands and rules for working in the repository |
 
 ## Run locally
@@ -294,8 +295,8 @@ dotnet ef migrations add <Name> --project libs/Shipment.Persistence --output-dir
 
 ## Status
 
-Specs 001-006 are done: partners, the catalog, the map, couriers, compliance, orders and picking, dispatch, tracking,
-billing and tips. Next is **007, e-mails** to customers (MailPit) for the `notifications` context.
+[Specs](docs/specs/README.md) 001-006 are done: partners, the catalog, the map, couriers, compliance, orders and picking, dispatch, tracking,
+billing and tips. Next is [**007, e-mails**](docs/specs/007-customer-emails.md) to customers (MailPit) for the `notifications` context.
 
 ## License
 

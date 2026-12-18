@@ -5,7 +5,7 @@ internal static class CrossSiteWriteGuard
     extension(IApplicationBuilder app)
     {
         /// <summary>
-        /// Writes from another site are refused (Tech Lead Wiki's filter): the session cookie would ride along with a form
+        /// Writes from another site are refused: the session cookie would ride along with a form
         /// or a fetch from another origin. Browsers send Sec-Fetch-Site and Origin; curl and tests send neither and pass.
         /// </summary>
         public void UseCrossSiteWriteGuard() =>

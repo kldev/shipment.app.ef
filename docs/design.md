@@ -14,7 +14,7 @@ libs/Shipment.Application/  vertical slices: <Context>/<VerbNoun>.cs = input, en
 libs/                       Geo, Messaging.Contracts, Observability(.AspNetCore), Emails
 tests/Shipment.Tests/       HTTP and handler tests of the host on a real database (groups: ./verify <group>)
 deploy/                     deploy.sh / remove.sh on the shared stack hr-local
-docs/                       domain, design, ADRs, screens
+docs/                       specs, domain, design, ADRs, screens
 ```
 
 ## A request (ADR 0013, 0014)

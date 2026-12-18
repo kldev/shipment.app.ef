@@ -62,7 +62,7 @@ public sealed class GeoLine
         return (next, PointAt(share * LengthM));
     }
 
-    /// <summary>Haversine - the same as platform.distance_m in the database.</summary>
+    /// <summary>Haversine; Distance in Shipment.Domain rounds it to whole metres.</summary>
     public static double DistanceM(GeoPoint a, GeoPoint b)
     {
         var lat1 = double.DegreesToRadians(a.Latitude);

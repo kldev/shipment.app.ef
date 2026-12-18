@@ -10,7 +10,7 @@ namespace Shipment.Web.Auth;
 /// <summary>
 /// /auth/login (the sign-in form posts here), /auth/demo-login (the demo's button, when DemoSignIn is on), /auth/logout
 /// and /auth/session-expired. No antiforgery token: the cookie is
-/// SameSite=Lax and the cross-site write guard refuses posts from other sites (as in Tech Lead Wiki).
+/// SameSite=Lax and the cross-site write guard refuses posts from other sites.
 /// </summary>
 public static class AuthEndpoints
 {

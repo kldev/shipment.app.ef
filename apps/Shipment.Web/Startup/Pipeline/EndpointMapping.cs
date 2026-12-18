@@ -34,7 +34,7 @@ internal static class EndpointMapping
         }
 
         /// <summary>
-        /// The API reference, the pages and the API's 404s. The reference sits behind the sign-in (as in Tech Lead Wiki);
+        /// The API reference, the pages and the API's 404s. The reference sits behind the sign-in;
         /// nothing leaves the machine: no fonts from Scalar's CDN, no telemetry, no AI agent.
         /// In Shipment's palette.
         /// </summary>

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Proof commands (as Tech Lead Wiki's verify): ./verify <group> | ./verify all
+# Proof commands of the specs (docs/specs): ./verify <group> | ./verify all
 #   domain    the rules without a database (time zone, clearance, fees, payout, tip, steps) (trait verify=domain)
 #   schema    the EF model against the migrations, roles and grants  (trait verify=schema)
 #   platform  sign-in, me, users                                       (trait verify=platform)
@@ -13,6 +13,7 @@
 #   billing   ledger: authorization, capture, refunds, commission, payouts (trait verify=billing)
 #   web       public and protected pages and assets, Scalar, OpenAPI,
 #             logout, cross-site writes, API 404s                      (trait verify=web)
+#   emails    the templates of the customer's e-mails               (trait verify=emails)
 #   all       everything above
 # Tests need Docker (Testcontainers: PostgreSQL 18, the schema from the EF Core migrations through Shipment.DbMigrator).
 # Machines have 32 GB: the default build and test settings, no throttling.

@@ -3,12 +3,10 @@
 A delivery operator's back office, working like Glovo: partners (stores, restaurants) hand orders over at pickup
 points, the store picks and packs them, a courier on a bike, in a car or in a van takes them to the customer, and the
 money is settled. A standard .NET 11 project (EF Core on PostgreSQL, the rules in C#, Blazor and a REST API in one
-host - ADR 0013) with Ambit's look, following CodeOpinion's DDD examples - as a **modular monolith**, not services. The SDD project
-"Shipment" in the local DC wiki is the source; this file mirrors it.
+host - ADR 0013) with Ambit's look, following CodeOpinion's DDD examples - as a **modular monolith**, not services.
 
-State: **specs 001-006 done (2026-10-29)** - partners, pickup points, customers, catalog, the OpenStreetMap map,
-couriers with vehicles and shifts, compliance, orders and picking with missing stock, dispatch, routes and live
-tracking, billing. The domain is planned in `docs/domain.md`; spec 007 next.
+This file says why and what for; each feature has its spec in [`docs/specs/`](docs/specs/README.md), and the domain is in
+[`docs/domain.md`](docs/domain.md).
 
 ## What it proves
 
@@ -19,6 +17,7 @@ tracking, billing. The domain is planned in `docs/domain.md`; spec 007 next.
 2. **Missing stock never costs the customer.**
    Done when: a line marked missing at picking is not charged, a refund is recorded and the customer gets an e-mail
    (MailPit) with what was delivered and what was refunded. `./verify ordering`, `./verify billing`
+   The charge and the refund work; the e-mail is spec 007.
 3. **Bounded contexts stay apart inside one process and one database.**
    Done when: each context has its own slices and schema, reactions upwards go only through the outbox and the
    runner. `./verify schema`
@@ -36,6 +35,7 @@ Not ever:
 Not yet:
 - production of any kind in 2026, Kubernetes, CI image builds (ADR 0003);
 - accounts for couriers, partners or customers - admins act for them (ADR 0006);
+- search across the modules (the field in the top bar is a placeholder);
 - a customer storefront, real payments, automatic courier assignment, batching several orders per courier;
 - time zone per city, several cities, languages other than English.
 
@@ -54,42 +54,18 @@ Not yet:
 | D9 | Ids from the client (ADR 0009) | retries, one id across contexts | - |
 | D10 | Query composition on the page (ADR 0010) | each card owned by its context | - |
 | D11 | One shared password from `.env` (ADR 0011) | local learning project | anyone else uses it |
-| D12 | Spec-driven development in the DC wiki + `.instructions/` (ADR 0012) | the author's method | - |
+| D12 | Spec-driven development, the specs in `docs/specs/` (ADR 0012) | the author's method | - |
 
 ## State
 
-Works today:
-- sign-in with a username (`k.lopuch`), or "Sign in as the default admin" without a password (local demo only,
-  `DemoSignIn__Enabled`, on in `deploy.sh`), 8 h session, shell in Ambit's look (light/dark), Users page;
-- `platform` (`me`, `users`), the REST API `/api/v1` with OpenAPI and Scalar (ADR 0013);
-- runner (outbox relay to RabbitMQ), `deploy/deploy.sh` on `hr-local`, tests on PostgreSQL 18 (`./verify`);
-- **crm**: partners (kind, commission, status), pickup points (address, place on the map, hours, open now), customers
-  with delivery addresses (one default); **catalog**: products with price, weight, size class, 18+ flag and "listed";
-- **map**: Leaflet + OpenStreetMap on the dashboard (the city), partner and customer pages, a picker in the forms;
-- **carriers**: couriers on a bike, in a car or a van (limits per vehicle type), shifts, position moved on the map;
-  **compliance**: documents with verification and expiry, clearance with reasons, the 18+ check for products;
-- **ordering**: orders placed for a customer (one partner, an open pickup point, prices and the address copied, the
-  delivery fee by straight-line distance in bands), a six-step "New order" wizard, order detail with the timeline;
-  picking on a tablet-sized screen - packed or missing per line, missing lines not charged, a missing product taken
-  off the catalog at once; `order-placed`, `order-picked`, `order-cancelled` in the outbox (the runner logs them
-  until 004/006/007 react);
-- **dispatch**: the runner turns order-picked into a shipment with the smallest vehicle that carries it; proposals
-  (available, cleared, big enough, nearest to the pickup point) with a map; assign makes the courier busy; the admin
-  steps the shipment for the courier to delivered (18+ needs the ID check) or failed (ends the order); unassign only
-  before pickup; ordering follows (delivered / failed) through the runner; shipment detail composed of each
-  context's card;
-- **tracking**: on courier-assigned the runner fetches both legs from OSRM (routing.openstreetmap.de, bike or car
-  profile; straight lines marked approximate when it does not answer), with the promised time; the shipment page
-  draws the legs, the path driven and the courier, with distance left, ETA and on time / late, refreshed by a timer;
-  Live tracking shows every shipment on its way; a per-shipment simulator moves the demo's courier and stops at each
-  stop for the status button;
-- **billing**: an append-only ledger booked by the runner per event id - authorization at placing, capture of the
-  packed goods and the fee and a refund per missing line at picking, a full refund when cancelled or failed, the
-  partner's commission (packed goods only) and the courier's payout (base + per km by vehicle) at delivery; Billing
-  page with today's (or any period's) cards, partners, couriers and days; a Billing card on the order and shipment;
-- **tips**: the customer tips the courier 0, 5 or 10 % of the goods when paying (the last step of the New order
-  wizard); charged with the order, refunded with it, all of it to the courier at delivery, never the margin;
-- dev seed of Kraków: 6 partners, 8 pickup points, 98 products, 12 customers, 10 couriers with documents
-  (`docs/screens/01-22`).
+Done: specs 001-006 - partners, customers and the catalog, couriers and compliance, orders and picking, dispatch, tracking,
+billing and tips. What each one does, with its proof, is in [`docs/specs/`](docs/specs/README.md).
 
-Next (specs, in order): 007 e-mails.
+Under them, without a spec of their own:
+- sign-in with a username (`k.lopuch`), or "Sign in as the default admin" without a password (local demo only,
+  `DemoSignIn__Enabled`, on in `deploy.sh`), an 8 h session, the shell in Ambit's look (light and dark), the Users page;
+- the REST API `/api/v1` with OpenAPI and Scalar (ADR 0013), and the runner that relays the outbox to RabbitMQ (ADR 0007);
+- `deploy/deploy.sh` on `hr-local`, and tests on PostgreSQL 18 (`./verify`);
+- the demo data of Kraków: 6 partners, 8 pickup points, 98 products, 12 customers, 10 couriers with documents.
+
+Next: [007 e-mails to customers](docs/specs/007-customer-emails.md), a draft to approve.
