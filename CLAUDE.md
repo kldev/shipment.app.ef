@@ -11,8 +11,8 @@ Blazor and a REST API in one host. It runs locally only, on Docker Compose.
 2. **Context.** Find symbols and callers with the MCP server `cwm-roslyn-navigator` instead of reading whole files.
    Open an ADR only when you touch its decision (index: `docs/adr/README.md`).
 3. **Code.** Follow the closest existing slice. A decision with real alternatives gets a new ADR.
-4. **Test.** Run the touched group: `./verify <group>`. Before a commit or PR: `./verify all` and
-   `dotnet csharpier check .`; before a push also `./scripts/inspect-code.sh` (0 findings).
+4. **Test.** Before a commit: only the touched groups, `./verify <group>`; the hook checks the format. Before a push, a PR
+   or a merge: `./verify all`, `dotnet csharpier check .` and `./scripts/inspect-code.sh` (0 findings).
 5. **Docs.** A change of behaviour updates its spec in the same commit. Tick a criterion only after its proof has passed.
 
 ## Commands
