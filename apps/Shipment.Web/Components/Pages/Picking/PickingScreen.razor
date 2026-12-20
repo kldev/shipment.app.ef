@@ -108,7 +108,7 @@ else
                     }
                     else if (Missing.Any())
                     {
-                        <p class="font-medium text-warning">Missing: @string.Join(", ", Missing.Select(m => $"{m.Quantity} × {m.Name}"))</p>
+                        <p class="font-medium text-warning-strong">Missing: @string.Join(", ", Missing.Select(m => $"{m.Quantity} × {m.Name}"))</p>
                         <p class="text-muted-foreground">Not charged - the customer is refunded and told.</p>
                     }
                     else

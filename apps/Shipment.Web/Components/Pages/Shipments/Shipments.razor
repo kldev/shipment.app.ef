@@ -15,7 +15,7 @@
 <div class="mb-4 flex flex-wrap items-center gap-2">
     @foreach (var (name, statuses) in Tabs)
     {
-        <button type="button" class="@($"btn btn-sm {(_tab == name ? "btn-secondary" : "btn-ghost")}")" @onclick="() => _tab = name">
+        <button type="button" aria-pressed="@(_tab == name ? "true" : "false")" class="@($"btn btn-sm {(_tab == name ? "btn-secondary" : "btn-ghost")}")" @onclick="() => _tab = name">
             @name <span class="text-muted-foreground tabular-nums">@_shipments.Count(s => statuses.Length == 0 || statuses.Contains(s.Status))</span>
         </button>
     }
@@ -30,7 +30,7 @@ else
     <div class="card overflow-x-auto">
         <table class="table">
             <thead>
-                <tr><th>Shipment</th><th>From</th><th>To</th><th>Freight</th><th>Status</th><th class="text-right">Waiting</th><th></th></tr>
+                <tr><th>Shipment</th><th>From</th><th>To</th><th>Freight</th><th>Status</th><th class="text-right">Waiting</th><th><span class="sr-only">Actions</span></th></tr>
             </thead>
             <tbody>
                 @foreach (var shipment in Visible)

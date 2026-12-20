@@ -14,12 +14,12 @@
 <ErrorAlert Message="@_error" />
 
 <div class="mb-4 flex flex-wrap items-center gap-2">
-    <button type="button" class="@($"btn btn-sm {(_point is null ? "btn-secondary" : "btn-ghost")}")" @onclick="() => _point = null">
+    <button type="button" aria-pressed="@(_point is null ? "true" : "false")" class="@($"btn btn-sm {(_point is null ? "btn-secondary" : "btn-ghost")}")" @onclick="() => _point = null">
         All points <span class="text-muted-foreground tabular-nums">@_queue.Count</span>
     </button>
     @foreach (var point in Points)
     {
-        <button @key="point.Id" type="button" class="@($"btn btn-sm {(_point == point.Id ? "btn-secondary" : "btn-ghost")}")" @onclick="() => _point = point.Id">
+        <button @key="point.Id" type="button" aria-pressed="@(_point == point.Id ? "true" : "false")" class="@($"btn btn-sm {(_point == point.Id ? "btn-secondary" : "btn-ghost")}")" @onclick="() => _point = point.Id">
             @point.Name <span class="text-muted-foreground tabular-nums">@point.Count</span>
         </button>
     }

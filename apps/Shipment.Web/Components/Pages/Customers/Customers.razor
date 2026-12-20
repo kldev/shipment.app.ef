@@ -12,9 +12,9 @@
 
 
 <div class="mb-4">
-    <label class="relative">
+    <label class="relative block w-72 max-w-full">
         <Icon Name="search" Class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <input type="search" class="input w-72 pl-9" placeholder="Search name, e-mail or phone" @bind="_search" @bind:event="oninput" />
+        <input type="search" class="input pl-9" aria-label="Search customers" placeholder="Search name, e-mail or phone" @bind="_search" @bind:event="oninput" />
     </label>
 </div>
 

@@ -188,7 +188,7 @@ else
                     }
                 </p>
             }
-            <p class="flex items-center gap-1.5 @(_shipment.AgeCheckRequired ? "text-warning" : "text-muted-foreground")">
+            <p class="flex items-center gap-1.5 @(_shipment.AgeCheckRequired ? "text-warning-strong" : "text-muted-foreground")">
                 <Icon Name="id-card" />
                 @(!_shipment.AgeCheckRequired
                     ? "No ID check needed."

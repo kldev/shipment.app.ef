@@ -20,7 +20,7 @@
             {
                 <dt class="text-muted-foreground">Charged: tip</dt><dd class="text-right tabular-nums">@Money(_billing.CapturedTipMinor)</dd>
             }
-            <dt class="text-muted-foreground">Refunded</dt><dd class="@($"text-right tabular-nums {(_billing.RefundedMinor > 0 ? "text-warning" : "")}")">@Money(_billing.RefundedMinor)</dd>
+            <dt class="text-muted-foreground">Refunded</dt><dd class="@($"text-right tabular-nums {(_billing.RefundedMinor > 0 ? "text-warning-strong" : "")}")">@Money(_billing.RefundedMinor)</dd>
             <dt class="font-medium">Customer paid</dt><dd class="text-right font-medium tabular-nums">@Money(_billing.PaidMinor)</dd>
             @if (_billing.CommissionMinor > 0 || _billing.PayoutMinor > 0)
             {

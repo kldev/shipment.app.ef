@@ -15,10 +15,10 @@
 
 
 <div class="mb-4 flex flex-wrap items-center gap-2">
-    <button type="button" class="@($"btn btn-sm {(_kind is null ? "btn-secondary" : "btn-ghost")}")" @onclick="() => _kind = null">All</button>
+    <button type="button" aria-pressed="@(_kind is null ? "true" : "false")" class="@($"btn btn-sm {(_kind is null ? "btn-secondary" : "btn-ghost")}")" @onclick="() => _kind = null">All</button>
     @foreach (var kind in Labels.PartnerKinds)
     {
-        <button type="button" class="@($"btn btn-sm {(_kind == kind.Value ? "btn-secondary" : "btn-ghost")}")" @onclick="() => _kind = kind.Value">
+        <button type="button" aria-pressed="@(_kind == kind.Value ? "true" : "false")" class="@($"btn btn-sm {(_kind == kind.Value ? "btn-secondary" : "btn-ghost")}")" @onclick="() => _kind = kind.Value">
             <Icon Name="@kind.Icon" /> @kind.Name
         </button>
     }

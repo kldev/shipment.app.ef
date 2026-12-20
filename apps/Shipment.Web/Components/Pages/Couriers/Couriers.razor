@@ -21,14 +21,14 @@
 <div class="mb-4 flex flex-wrap items-center gap-2">
     @foreach (var (value, name) in Statuses)
     {
-        <button type="button" class="@($"btn btn-sm {(_status == value ? "btn-secondary" : "btn-ghost")}")" @onclick="() => _status = value">
+        <button type="button" aria-pressed="@(_status == value ? "true" : "false")" class="@($"btn btn-sm {(_status == value ? "btn-secondary" : "btn-ghost")}")" @onclick="() => _status = value">
             @name <span class="text-muted-foreground tabular-nums">@Count(value)</span>
         </button>
     }
     <span class="mx-2 h-5 w-px bg-border"></span>
     @foreach (var type in _vehicleTypes)
     {
-        <button @key="type.Code" type="button" class="@($"btn btn-sm {(_vehicle == type.Code ? "btn-secondary" : "btn-ghost")}")"
+        <button @key="type.Code" type="button" aria-pressed="@(_vehicle == type.Code ? "true" : "false")" class="@($"btn btn-sm {(_vehicle == type.Code ? "btn-secondary" : "btn-ghost")}")"
                 @onclick="() => _vehicle = _vehicle == type.Code ? null : type.Code">
             <Icon Name="@Labels.VehicleIcon(type.Code)" /> @type.Name
         </button>
@@ -39,7 +39,7 @@
     <div class="card overflow-x-auto">
         <table class="table">
             <thead>
-                <tr><th>Courier</th><th>Vehicle</th><th>Shift</th><th>Clearance</th><th>Position</th><th></th></tr>
+                <tr><th>Courier</th><th>Vehicle</th><th>Shift</th><th>Clearance</th><th>Position</th><th><span class="sr-only">Actions</span></th></tr>
             </thead>
             <tbody>
                 @foreach (var courier in Visible)

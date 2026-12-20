@@ -31,43 +31,45 @@
     {
         <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
             <Map Class="h-96" Label="Route of the shipment and the courier" Markers="_markers" Lines="_lines" />
-            <dl class="space-y-3">
-                <div>
-                    <dt class="text-xs text-muted-foreground">Last update</dt>
-                    <dd class="font-medium">@(_tracking.PositionAt is null ? "–" : Labels.Ago(_tracking.PositionAt))</dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-muted-foreground">Next stop</dt>
-                    <dd class="font-medium">
-                        @(_tracking.NextStop switch
-                        {
-                            NextStop.Pickup => $"{_tracking.PartnerName}, {_tracking.PickupPointName}",
-                            NextStop.Customer => $"{_tracking.CustomerName}, {_tracking.DropoffAddressLine}",
-                            _ => "–",
-                        })
-                    </dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-muted-foreground">Distance left</dt>
-                    <dd class="font-medium tabular-nums">@Labels.Distance(_tracking.RemainingM)</dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-muted-foreground">ETA · promised</dt>
-                    <dd class="font-medium tabular-nums">
-                        @(_tracking.EtaAt is null ? "–" : Labels.Time(_tracking.EtaAt)) · @Labels.Time(_tracking.PromisedAt)
-                        @if (_tracking.Late)
-                        {
-                            <span class="badge badge-destructive ml-1">late</span>
-                        }
-                        else if (_tracking.EtaAt is not null)
-                        {
-                            <span class="badge badge-success ml-1">on time</span>
-                        }
-                    </dd>
-                </div>
+            <div class="space-y-3">
+                <dl class="space-y-3">
+                    <div>
+                        <dt class="text-xs text-muted-foreground">Last update</dt>
+                        <dd class="font-medium">@(_tracking.PositionAt is null ? "–" : Labels.Ago(_tracking.PositionAt))</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-muted-foreground">Next stop</dt>
+                        <dd class="font-medium">
+                            @(_tracking.NextStop switch
+                            {
+                                NextStop.Pickup => $"{_tracking.PartnerName}, {_tracking.PickupPointName}",
+                                NextStop.Customer => $"{_tracking.CustomerName}, {_tracking.DropoffAddressLine}",
+                                _ => "–",
+                            })
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-muted-foreground">Distance left</dt>
+                        <dd class="font-medium tabular-nums">@Labels.Distance(_tracking.RemainingM)</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-muted-foreground">ETA · promised</dt>
+                        <dd class="font-medium tabular-nums">
+                            @(_tracking.EtaAt is null ? "–" : Labels.Time(_tracking.EtaAt)) · @Labels.Time(_tracking.PromisedAt)
+                            @if (_tracking.Late)
+                            {
+                                <span class="badge badge-destructive ml-1">late</span>
+                            }
+                            else if (_tracking.EtaAt is not null)
+                            {
+                                <span class="badge badge-success ml-1">on time</span>
+                            }
+                        </dd>
+                    </div>
+                </dl>
                 @if (_tracking.Approximate)
                 {
-                    <p class="flex items-start gap-1.5 text-xs text-warning">
+                    <p class="flex items-start gap-1.5 text-xs text-warning-strong">
                         <Icon Name="triangle-alert" Class="mt-0.5 size-3.5 shrink-0" /> The router did not answer: straight lines at the vehicle's speed.
                     </p>
                 }
@@ -75,7 +77,7 @@
                     <span class="inline-flex items-center gap-1"><span class="h-0.5 w-4 bg-chart-1"></span> ahead</span>
                     <span class="inline-flex items-center gap-1"><span class="h-1 w-4 bg-success"></span> driven</span>
                 </p>
-            </dl>
+            </div>
         </div>
     }
 </div>

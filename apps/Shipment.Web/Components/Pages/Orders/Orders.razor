@@ -13,12 +13,12 @@
 
 
 <div class="mb-4 flex flex-wrap items-center gap-2">
-    <button type="button" class="@($"btn btn-sm {(_status is null ? "btn-secondary" : "btn-ghost")}")" @onclick="() => _status = null">
+    <button type="button" aria-pressed="@(_status is null ? "true" : "false")" class="@($"btn btn-sm {(_status is null ? "btn-secondary" : "btn-ghost")}")" @onclick="() => _status = null">
         All <span class="text-muted-foreground tabular-nums">@_orders.Count</span>
     </button>
     @foreach (var (value, name, _) in Labels.OrderStatuses)
     {
-        <button type="button" class="@($"btn btn-sm {(_status == value ? "btn-secondary" : "btn-ghost")}")" @onclick="() => _status = value">
+        <button type="button" aria-pressed="@(_status == value ? "true" : "false")" class="@($"btn btn-sm {(_status == value ? "btn-secondary" : "btn-ghost")}")" @onclick="() => _status = value">
             @name <span class="text-muted-foreground tabular-nums">@_orders.Count(o => o.Status == value)</span>
         </button>
     }

@@ -49,7 +49,7 @@ else
 
     <section class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div class="space-y-4">
-            <div class="card overflow-x-auto">
+            <div class="card overflow-x-auto" role="region" aria-label="Products" tabindex="0">
                 <table class="table">
                     <thead>
                         <tr><th>Product</th><th class="text-right">Price</th><th class="text-right">Ordered</th><th class="text-right">Packed</th><th class="text-right">Value</th></tr>
@@ -97,7 +97,7 @@ else
                         {
                             <tr>
                                 <td colspan="4" class="text-right text-muted-foreground">Not charged (missing)</td>
-                                <td class="text-right text-warning tabular-nums">−@Labels.Money(_order.GoodsOrderedMinor - picked, _order.Currency)</td>
+                                <td class="text-right text-warning-strong tabular-nums">−@Labels.Money(_order.GoodsOrderedMinor - picked, _order.Currency)</td>
                             </tr>
                         }
                         <tr>
@@ -159,7 +159,7 @@ else
                     <span class="inline-flex items-center gap-1.5"><Icon Name="ruler" /> largest @(_order.LargestSizeClass?.ToString() ?? "–")</span>
                     @if (_order.AgeRestricted)
                     {
-                        <span class="inline-flex items-center gap-1.5 text-warning"><Icon Name="id-card" /> ID check on delivery</span>
+                        <span class="inline-flex items-center gap-1.5 text-warning-strong"><Icon Name="id-card" /> ID check on delivery</span>
                     }
                 </p>
             </div>

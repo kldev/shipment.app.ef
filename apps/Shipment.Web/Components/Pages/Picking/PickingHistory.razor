@@ -21,10 +21,10 @@
 <div class="mb-4 flex flex-wrap items-center gap-2">
     @foreach (var (value, name) in Periods)
     {
-        <a href="@Link(period: value)" class="@($"btn btn-sm {(Period == value ? "btn-secondary" : "btn-ghost")}")">@name</a>
+        <a href="@Link(period: value)" aria-current="@(Period == value ? "true" : null)" class="@($"btn btn-sm {(Period == value ? "btn-secondary" : "btn-ghost")}")">@name</a>
     }
     <span class="mx-1 h-5 w-px bg-border"></span>
-    <a href="@Link(missing: !Missing)" class="@($"btn btn-sm {(Missing ? "btn-secondary" : "btn-ghost")}")">
+    <a href="@Link(missing: !Missing)" aria-current="@(Missing ? "true" : null)" class="@($"btn btn-sm {(Missing ? "btn-secondary" : "btn-ghost")}")">
         <Icon Name="triangle-alert" /> With missing items only
     </a>
     <select class="input h-8 w-auto text-sm" aria-label="Pickup point" value="@(Point?.ToString() ?? "")"
