@@ -17,6 +17,7 @@
 #   browser   the pages in a real Chrome: dialogs, errors, navigation  (trait verify=browser; needs Chrome installed)
 #   search    the search of the top bar, per context                  (trait verify=search)
 #   emails    the templates of the customer's e-mails               (trait verify=emails)
+#   architecture  the layers and the order of the modules           (trait verify=architecture)
 #   runner    the outbox through RabbitMQ to the reactions, in the real runner (tests/Shipment.Runner.Tests)
 #   all       everything above
 # Tests need Docker (Testcontainers: PostgreSQL 18 and, for the runner, RabbitMQ; the schema from the EF Core migrations through Shipment.DbMigrator).
@@ -24,7 +25,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-groups=(domain schema platform crm catalog carriers compliance ordering dispatch tracking billing web browser search emails runner)
+groups=(domain schema platform crm catalog carriers compliance ordering dispatch tracking billing web browser search emails architecture runner)
 
 usage() {
   echo "usage: ./verify <$(IFS='|'; echo "${groups[*]}")|all>" >&2

@@ -25,3 +25,4 @@ paths:
 - Event handlers are also tested for the same event delivered twice.
 - `Shipment.Tests` calls a reaction's slice itself. What the runner adds - relay, broker, Wolverine, OSRM - is tested in
   `Shipment.Runner.Tests` (group `runner`): a test does what people do and waits for the events (`Trip`, `EventuallyAsync`).
+- A new module goes into the order in `Architecture/BoundaryTests`.

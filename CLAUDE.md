@@ -29,7 +29,7 @@ docker compose stop web runner              # frees port 5400 for dotnet run
 dotnet run --project apps/Shipment.Web      # host; needs postgres and rabbitmq from compose
 dotnet run --project apps/Shipment.Runner   # runner; the same
 
-./verify <group>                            # domain, schema, web, emails or a module; no argument lists them
+./verify <group>                            # domain, schema, web, emails, architecture, runner or a module; no argument lists them
 dotnet test --project tests/Shipment.Tests -- --filter-class Shipment.Tests.<Folder>.<Class>
 dotnet csharpier format .
 ```

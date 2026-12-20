@@ -1,6 +1,6 @@
 # 0008. Bounded contexts are modules of one process and one database - a modular monolith
 
-Status: accepted (2026-10-29)
+Status: accepted (2026-10-29); "a slice writes only its own tables" is replaced by ADR 0015
 
 ## Context
 

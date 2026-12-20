@@ -6,7 +6,7 @@ paths:
   - "apps/Shipment.Runner/**"
 ---
 
-# Slices, domain and events (ADR 0007, 0008, 0013, 0014)
+# Slices, domain and events (ADR 0007, 0008, 0013, 0014, 0015)
 
 ## A new operation
 
@@ -21,6 +21,8 @@ paths:
 - Load, `db.Expect(entity, rowVersion)`, let the domain decide, then one `db.SaveAsync(...)`, which turns races into 409.
 - An integration event is `db.Enqueue(message, now)` before that same save. Register a new message type in
   `OutboxMessageTypes`; its handler in the runner calls a slice and must be idempotent.
+- A row of a lower context changes in the same save only when the person must have the answer at once, and only through
+  its entity's method (ADR 0015): `courier.TakeForShipment()`. Otherwise an event.
 - Refusals: `Error.Validation` 400, `Error.NotFound` 404, `Error.Conflict` or `Error.Stale` 409. The message is an
   English sentence shown to people as it is.
 - Creates take the id from the caller (ADR 0009): same id and content is a no-op, same id with other content is a 409.

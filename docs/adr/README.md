@@ -17,6 +17,7 @@ Why Shipment is built this way, one decision per file. How it is built is in [`d
 | [0012](0012-spec-driven-development.md) | Spec-driven development, the specs in `docs/specs/` | the author's method | - |
 | [0013](0013-ef-core-and-application-services.md) | Logic in C# on EF Core, a hand-written REST API | a standard .NET project | - |
 | [0014](0014-vertical-slices.md) | One file per operation (replaces the services of 0013) | a change of an operation is a change of one file | - |
+| [0015](0015-writes-to-a-lower-context.md) | A slice may change a lower context's row in its own transaction | a courier never has two shipments, and the person knows at once | `carriers` or `catalog` leaves the process |
 
 The numbering starts at 0002; the repository has never had a 0001.
 
