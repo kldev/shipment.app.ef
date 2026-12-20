@@ -69,51 +69,56 @@ public static class FinishPicking
             if (finished.Error is { } refused)
                 return refused;
 
-            var takeOff = command
-                .Lines.Where(p => p.TakeOffCatalog)
+            await TakeOffCatalogAsync(db, order, command.Lines, ct);
+            if (finished.Value == OrderStatus.Cancelled)
+                db.Enqueue(new OrderCancelled(order.Id, Order.NothingAvailable), now);
+            else
+                db.Enqueue(PickedEvent(order), now);
+            return await db.SaveAsync(OrderName, ct) is { Error: { } error }
+                ? error
+                : new PickingFinished(order.Version, order.Status);
+        }
+
+        /// <summary>Only products that were short: a line packed in full stays listed whatever was ticked.</summary>
+        private static async Task TakeOffCatalogAsync(
+            ShipmentDbContext db,
+            Order order,
+            IReadOnlyList<LinePick> picks,
+            CancellationToken ct
+        )
+        {
+            var takeOff = picks
+                .Where(p => p.TakeOffCatalog)
                 .Select(p => order.Lines.First(l => l.LineNo == p.LineNo))
                 .Where(l => l.PickedQuantity < l.Quantity)
                 .Select(l => l.ProductId)
                 .ToList();
-            if (takeOff.Count > 0)
-                foreach (
-                    var product in await db
-                        .Products.Where(p => takeOff.Contains(p.Id))
-                        .ToListAsync(ct)
-                )
-                    product.SetListed(false);
+            if (takeOff.Count == 0)
+                return;
+            var products = await db.Products.Where(p => takeOff.Contains(p.Id)).ToListAsync(ct);
+            foreach (var product in products)
+                product.SetListed(false);
+        }
 
-            if (finished.Value == OrderStatus.Cancelled)
-                db.Enqueue(new OrderCancelled(order.Id, Order.NothingAvailable), now);
-            else
-                db.Enqueue(
-                    new OrderPicked(
-                        order.Id,
-                        order.Code,
-                        order
-                            .Lines.Where(l => l.PickedQuantity > 0)
-                            .OrderBy(l => l.LineNo)
-                            .Select(l => new PickedLine(
-                                l.LineNo,
-                                l.ProductId,
-                                l.PickedQuantity!.Value
-                            ))
-                            .ToList(),
-                        order
-                            .Lines.Where(l => l.PickedQuantity < l.Quantity)
-                            .OrderBy(l => l.LineNo)
-                            .Select(l => new PickedLine(
-                                l.LineNo,
-                                l.ProductId,
-                                l.Quantity - l.PickedQuantity!.Value
-                            ))
-                            .ToList()
-                    ),
-                    now
-                );
-            return await db.SaveAsync(OrderName, ct) is { Error: { } error }
-                ? error
-                : new PickingFinished(order.Version, order.Status);
+        private static OrderPicked PickedEvent(Order order)
+        {
+            var lines = order.Lines.OrderBy(l => l.LineNo).ToList();
+            return new OrderPicked(
+                order.Id,
+                order.Code,
+                lines
+                    .Where(l => l.PickedQuantity > 0)
+                    .Select(l => new PickedLine(l.LineNo, l.ProductId, l.PickedQuantity!.Value))
+                    .ToList(),
+                lines
+                    .Where(l => l.PickedQuantity < l.Quantity)
+                    .Select(l => new PickedLine(
+                        l.LineNo,
+                        l.ProductId,
+                        l.Quantity - l.PickedQuantity!.Value
+                    ))
+                    .ToList()
+            );
         }
     }
 }
