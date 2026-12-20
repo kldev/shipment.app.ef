@@ -60,7 +60,7 @@ else if (!Visible.Any())
                                 </span>
                                 <span class="block truncate text-sm text-muted-foreground">@order.CustomerName · @order.LineCount lines, @order.ItemCount items</span>
                             </span>
-                            <span class="@($"text-right text-sm tabular-nums {(order.WaitingMinutes >= 15 ? "font-semibold text-destructive" : "text-muted-foreground")}")">
+                            <span class="@($"text-right text-sm tabular-nums {(Waiting.TooLongToPack(order.WaitingMinutes) ? "font-semibold text-destructive" : "text-muted-foreground")}")">
                                 <Icon Name="timer" Class="inline size-4" /> @order.WaitingMinutes min
                             </span>
                         </a>

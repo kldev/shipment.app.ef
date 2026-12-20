@@ -1,121 +1,211 @@
 @page "/"
 @page "/dashboard"
-@inject ListPickupPoints.Handler ListPickupPointsHandler
-@inject ListCustomerAddresses.Handler ListCustomerAddressesHandler
+@implements IAsyncDisposable
+@inject ListPickingQueue.Handler ListPickingQueueHandler
+@inject ListShipments.Handler ListShipmentsHandler
+@inject ListTracking.Handler ListTrackingHandler
+@inject ListClearance.Handler ListClearanceHandler
+@inject Attempt Attempt
+
+@* What waits for a person, the most urgent first (spec 008). Each card asks its own context and fails alone (ADR 0010). *@
 
 <PageTitle>Dashboard · Shipment</PageTitle>
 
 <PageHeader Eyebrow="Dashboard" Title="@($"Welcome, {Labels.FirstName(Me.DisplayName)}")"
-            Description="Food and parcel delivery for a city operator: partners hand orders over, couriers take them to customers." />
+            Description="What waits for you now, the most urgent first. Refreshes every few seconds.">
+    <Actions>
+        <span class="text-xs text-muted-foreground">@(_updated is null ? null : $"Updated {Labels.Time(_updated)}")</span>
+    </Actions>
+</PageHeader>
 
-@* The domain at a glance (docs/domain.md): one shipment, the bounded contexts around it, and its lifecycle. Static
-   until the modules exist - each card then shows its own numbers. *@
-<div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
-    @foreach (var item in NavItems.Groups.SelectMany(g => g.Items).Where(i => i.Context is not null and not "platform"))
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    @foreach (var queue in _queues)
     {
-        <a href="@item.Path" class="card group flex gap-4 p-5 transition-colors hover:border-primary/40">
-            <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-                <Icon Name="@item.Icon" Class="size-5" />
-            </span>
-            <span class="min-w-0">
-                <span class="block font-semibold">@item.Label</span>
-                <span class="mt-0.5 block text-xs text-muted-foreground">context: <span class="font-mono">@item.Context</span></span>
-                <span class="mt-2 block text-sm text-muted-foreground">@Purpose(item.Path)</span>
-            </span>
-        </a>
-    }
-</div>
-
-<div class="card mt-6 p-5">
-    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div>
-            <p class="card-title">The city</p>
-            <p class="text-sm text-muted-foreground">@_points pickup points of @_partners partners, @_addresses delivery addresses.</p>
-        </div>
-        <div class="flex items-center gap-4 text-xs text-muted-foreground">
-            <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-chart-1"></span> pickup point</span>
-            <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-chart-2"></span> customer</span>
-        </div>
-    </div>
-    
-    <Map Class="h-[28rem]" Label="Pickup points and customers" Markers="_markers" />
-</div>
-
-<div class="card mt-6 p-5">
-    <p class="card-title">Shipment lifecycle</p>
-    <p class="mt-1 text-sm text-muted-foreground">Each step is an event of the dispatch context; the others react to it.</p>
-    <ol class="mt-4 flex flex-wrap items-center gap-2 text-sm">
-        @foreach (var (step, index) in Lifecycle.Select((s, i) => (s, i)))
-        {
-            <li class="flex items-center gap-2">
-                <span class="rounded-lg border border-border bg-muted px-3 py-1.5 font-medium">@step</span>
-                @if (index < Lifecycle.Length - 1)
+        <section @key="queue.Key" aria-labelledby="@queue.Key" class="card flex flex-col p-5">
+            <div class="flex items-center gap-3">
+                <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+                    <Icon Name="@queue.Icon" Class="size-5" />
+                </span>
+                <h2 id="@queue.Key" class="min-w-0 flex-1 font-semibold">@queue.Title</h2>
+                @if (queue.Items is { Count: > 0 } waiting)
                 {
-                    <Icon Name="arrow-right" Class="size-4 text-muted-foreground" />
+                    <span class="@($"text-3xl font-semibold tabular-nums {(waiting.Any(i => i.Urgent) ? "text-destructive" : "")}")">@waiting.Count</span>
                 }
-            </li>
-        }
-    </ol>
+            </div>
+
+            <div class="mt-4 flex-1">
+                @if (queue.Error is not null)
+                {
+                    <ErrorAlert Message="@queue.Error" />
+                }
+                else if (queue.Items is null)
+                {
+                    <div class="h-40 animate-pulse rounded-lg bg-muted"></div>
+                }
+                else if (queue.Items.Count == 0)
+                {
+                    <p class="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Icon Name="circle-check" Class="size-4 text-success" /> @queue.Nothing
+                    </p>
+                }
+                else
+                {
+                    <ul class="divide-y divide-border">
+                        @foreach (var item in queue.Items.Take(Shown))
+                        {
+                            <li @key="item.Id">
+                                <a href="@item.Href" class="flex items-center gap-3 rounded-md px-2 py-2 text-sm hover:bg-muted/50">
+                                    <span class="min-w-0 flex-1">
+                                        <span class="block truncate font-medium">@item.Title</span>
+                                        <span class="block truncate text-xs text-muted-foreground">@item.Detail</span>
+                                    </span>
+                                    <span class="@($"shrink-0 text-right tabular-nums {(item.Urgent ? "font-semibold text-destructive" : "text-muted-foreground")}")">@item.Note</span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+
+            <a href="@queue.Href" class="btn btn-ghost btn-sm mt-3 self-start">@queue.Open <Icon Name="arrow-right" /></a>
+        </section>
+    }
 </div>
 
 @code {
+    /// <summary>The most urgent ones on a card; the rest is one click away.</summary>
+    private const int Shown = 5;
+
+    private static readonly TimeSpan RefreshEvery = TimeSpan.FromSeconds(10);
+
+    private readonly CancellationTokenSource _stop = new();
+    private Queue[] _queues = [];
+    private DateTimeOffset? _updated;
+    private Task? _timer;
+
     [CascadingParameter]
     private UserRow Me { get; set; } = null!;
 
-    private IReadOnlyList<MapMarker> _markers = [];
-    private int _points;
-    private int _partners;
-    private int _addresses;
+    /// <summary>One line of a card: what waits, and where a person deals with it.</summary>
+    private sealed record Item(Guid Id, string Href, string Title, string Detail, string Note, bool Urgent);
+
+    /// <summary>A card; no items yet means that it is still being read.</summary>
+    private sealed record Queue(
+        string Key,
+        string Title,
+        string Icon,
+        string Nothing,
+        string Href,
+        string Open,
+        Func<CancellationToken, Task<IEnumerable<Item>>> Read
+    )
+    {
+        public IReadOnlyList<Item>? Items { get; set; }
+
+        public string? Error { get; set; }
+    }
 
     protected override async Task OnInitializedAsync()
     {
-        var points = await ListPickupPointsHandler.Handle(status: PickupPointStatus.Active);
-        var addresses = await ListCustomerAddressesHandler.Handle(isDefault: true);
-        _points = points.Count;
-        _partners = points.Select(p => p.PartnerId).Distinct().Count();
-        _addresses = addresses.Count;
-        _markers =
+        _queues =
         [
-            .. points.Select(p => new MapMarker(
-                p.Latitude,
-                p.Longitude,
-                $"{p.PartnerName} - {p.Name}",
-                "pickup",
-                $"{p.PartnerName}\n{p.Name}, {p.AddressLine}"
-            )),
-            .. addresses.Select(a => new MapMarker(
-                a.Latitude,
-                a.Longitude,
-                a.CustomerName,
-                "customer",
-                $"{a.CustomerName}\n{a.AddressLine}"
-            )),
+            new("to-pack", "Orders to pack", "package-check", "Nothing to pack.", "picking", "Open picking", ToPackAsync),
+            new("no-courier", "Shipments without a courier", "bike", "Every shipment has a courier.", "shipments", "Open shipments", WithoutCourierAsync),
+            new("late", "Running late", "timer", "Everything on its way is on time.", "tracking", "Open live tracking", LateAsync),
+            new("documents", "Courier documents", "shield-check", "Every courier is cleared.", "compliance", "Open compliance", DocumentsAsync),
         ];
+        await LoadAsync();
+        _timer = RefreshAsync(_stop.Token);
     }
 
-    private static readonly string[] Lifecycle =
-    [
-        "OrderPlaced",
-        "OrderAvailable",
-        "CourierAssigned",
-        "ArrivedAtPickup",
-        "PickedUp",
-        "ArrivedAtCustomer",
-        "Delivered",
-    ];
+    private async Task<IEnumerable<Item>> ToPackAsync(CancellationToken ct) =>
+        (await ListPickingQueueHandler.Handle(ct: ct)).Select(o => new Item(
+            o.Id,
+            $"picking/{o.Id}",
+            $"{o.Code} · {o.CustomerName}",
+            $"{o.PartnerName} - {o.PickupPointName}, {Labels.OrderStatus(o.Status).ToLowerInvariant()}",
+            $"{o.WaitingMinutes} min",
+            Waiting.TooLongToPack(o.WaitingMinutes)
+        ));
 
-    private static string Purpose(string path) =>
-        path switch
+    private async Task<IEnumerable<Item>> WithoutCourierAsync(CancellationToken ct) =>
+        (await ListShipmentsHandler.Handle(new ListShipments.Filter(ShipmentStatus.Available), ct)).Select(s => new Item(
+            s.Id,
+            $"shipments/{s.Id}",
+            $"{s.Code} · {s.CustomerName}",
+            $"{s.PartnerName} - {s.PickupPointName}, needs a {s.RequiredVehicleName.ToLowerInvariant()}",
+            $"{s.WaitingMinutes} min",
+            Waiting.TooLongForCourier(s.WaitingMinutes)
+        ));
+
+    private async Task<IEnumerable<Item>> LateAsync(CancellationToken ct) =>
+        (await ListTrackingHandler.Handle(onTheWay: true, ct: ct))
+            .Where(t => t.Late)
+            .OrderBy(t => t.PromisedAt)
+            .Select(t => new Item(
+                t.ShipmentId,
+                $"shipments/{t.ShipmentId}",
+                $"{t.Code} · {t.CustomerName}",
+                $"{t.CourierName}, promised {Labels.Time(t.PromisedAt)}",
+                $"ETA {Labels.Time(t.EtaAt)}",
+                Urgent: true
+            ));
+
+    private async Task<IEnumerable<Item>> DocumentsAsync(CancellationToken ct) =>
+        (await ListClearanceHandler.Handle(ct: ct))
+            .Where(c => !c.Cleared || c.ExpiringSoon)
+            .OrderBy(c => c.Cleared)
+            .ThenBy(c => c.NextExpiry)
+            .Select(c => new Item(
+                c.CourierId,
+                "compliance",
+                c.DisplayName,
+                c.Cleared ? $"A document expires on {Labels.Date(c.NextExpiry)}" : string.Join(", ", c.Reasons),
+                c.Cleared ? "expiring" : "not cleared",
+                !c.Cleared
+            ));
+
+    private async Task LoadAsync()
+    {
+        await Task.WhenAll(_queues.Select(ReadAsync));
+        _updated = DateTimeOffset.UtcNow;
+    }
+
+    private async Task ReadAsync(Queue queue)
+    {
+        queue.Error = await Attempt.LoadAsync(
+            async () => queue.Items = [.. await queue.Read(_stop.Token)],
+            "This could not be read. It tries again in a moment."
+        );
+        // An old number next to an error would read as the current one.
+        if (queue.Error is not null)
+            queue.Items = null;
+        StateHasChanged();
+    }
+
+    private async Task RefreshAsync(CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(RefreshEvery);
+        try
         {
-            "orders" => "Orders placed for customers, with prices copied and the delivery fee.",
-            "picking" => "What the stores have to pack, and what was missing on the shelf.",
-            "shipments" => "The shipment and its lifecycle, from the order to the doorstep.",
-            "tracking" => "Where the courier is now, and when the order arrives.",
-            "couriers" => "Couriers, their vehicles (bike, car, van) and who is on shift.",
-            "partners" => "Stores and restaurants, their pickup points and catalogs.",
-            "customers" => "The people who order, and where they want it delivered.",
-            "compliance" => "Courier documents, age checks and what may be carried.",
-            "billing" => "Charges, refunds of missing items, commissions and payouts.",
-            _ => "",
-        };
+            while (await timer.WaitForNextTickAsync(ct))
+                await InvokeAsync(async () =>
+                {
+                    await LoadAsync();
+                    StateHasChanged();
+                });
+        }
+        catch (OperationCanceledException)
+        {
+            // The page is gone.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _stop.CancelAsync();
+        if (_timer is not null)
+            await _timer;
+        _stop.Dispose();
+    }
 }

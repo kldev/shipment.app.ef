@@ -1,39 +1,43 @@
 # 008. Dashboard of what waits
 
-Status: draft
+Status: done (2026-12-20). The author left the open questions to the implementation on 2026-12-20; the answers are
+under "Decisions".
 
 ## Goal
 
-An admin who signs in sees at once what needs a person now, and gets there with one click. Today the dashboard repeats
-the menu with descriptions and the names of the contexts, so nobody learns anything from it.
+An admin who signs in sees at once what needs a person now, and gets there with one click. Before this, the dashboard
+repeated the menu, so nobody learned anything from it.
 
 ## Scope
 
-- Numbers of what waits, each a link to its list: orders to pack, shipments without a courier, shipments running late,
+- Four cards in the order of an order's way: orders to pack, shipments without a courier, shipments running late,
   couriers who are not cleared or have a document about to expire.
-- The map of the city stays; the cards that repeat the menu and the list of lifecycle events go.
-- A number that cannot be read fails alone, like a card of a detail page (ADR 0010).
+- Each card has its number, the five most urgent rows with a link to each, and a link to the whole list.
+- A card that cannot be read fails alone, like a card of a detail page (ADR 0010).
 
 Out of scope: charts, history, sums of money (Billing has them), settings per user.
 
+## Decisions
+
+- A wait is shown in red from the same limits as on the lists: 15 minutes for packing, 10 for a courier. A late shipment
+  and a courier who is not cleared are always red.
+- The page refreshes itself every 10 seconds, all cards together.
+- The map of the city, the copy of the menu and the list of lifecycle events are gone: Couriers and Live tracking have
+  the maps where something is done with them.
+- A card with nothing to do says so in words instead of showing a zero.
+
 ## Acceptance criteria
 
-- [ ] When an order is placed, then the number of orders to pack grows by one, and its link opens Picking -
-      `./verify browser` (`BrowserTests`)
-- [ ] When a shipment has no courier, then it is counted as waiting until one is assigned - `./verify browser`
+- [x] When an order is placed, then the number of orders to pack grows by one without a reload, and the card's link
+      opens Picking - `./verify browser` (`BrowserTests`)
+- [x] When a shipment has no courier, then it is counted as waiting until one is assigned - `./verify browser`
       (`BrowserTests`)
-- [ ] When nothing waits, then the dashboard says so instead of showing zeros - `./verify browser` (`BrowserTests`)
-- [ ] When one context cannot be read, then only its number says so - `./verify browser` (`BrowserTests`)
+- [x] When a shipment will arrive after the promised time, then it is listed as late - `./verify browser`
+      (`BrowserTests`)
+- [x] When nothing waits, then the card says so instead of showing zero - `./verify browser` (`BrowserTests`)
+- [x] When one context cannot be read, then only its card says so - `./verify browser` (`BrowserTests`)
 
 ## Surface
 
-The page Dashboard. The existing slices `ListPickingQueue`, `ListShipments`, `ListTracking` and `ListClearance` have the
-data; no new table and no event.
-
-## Open questions
-
-- Are these four numbers the right ones, and in this order?
-- When is an order or a shipment "too long" and shown in red: after 15 minutes of waiting for packing and 10 for a
-  courier, as the lists do now?
-- Does the dashboard refresh by itself, like Live tracking, or only when it is opened?
-- Does the map stay, or does it move to Live tracking?
+The page Dashboard, on the slices `ListPickingQueue`, `ListShipments`, `ListTracking` and `ListClearance`; the limits are
+in `Presentation/Waiting.cs`. No new table, endpoint or event.

@@ -116,9 +116,8 @@ else
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
-    /// <summary>A shipment waiting for a courier for ten minutes or more stands out.</summary>
     private static string WaitingClass(ShipmentRow shipment) =>
-        shipment is { Status: ShipmentStatus.Available, WaitingMinutes: >= 10 }
+        shipment.Status == ShipmentStatus.Available && Waiting.TooLongForCourier(shipment.WaitingMinutes)
             ? "font-semibold text-destructive"
             : "text-muted-foreground";
 

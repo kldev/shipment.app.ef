@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Deque.AxeCore.Commons;
 using Deque.AxeCore.Playwright;
 using Microsoft.Playwright;
@@ -219,6 +221,136 @@ public sealed class BrowserTests(ApiFixture api) : IAsyncLifetime
             .ToBeFocusedAsync();
     }
 
+    [Fact]
+    public async Task The_dashboard_counts_what_waits_and_leads_to_it()
+    {
+        var shop = await DispatchTests.ShopAsync(api);
+        await DispatchTests.PlaceAsync(shop, [(shop.Bread, 1)]);
+        var page = await _browser.OpenAsync("/dashboard");
+        var toPack = Number(page, "Orders to pack");
+        var before = int.Parse(await toPack.InnerTextAsync());
+
+        // Without a reload: the page refreshes itself.
+        await DispatchTests.PlaceAsync(shop, [(shop.Bread, 1)]);
+        await Expect(toPack).ToHaveTextAsync($"{before + 1}", new() { Timeout = 15_000 });
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Open picking" }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/picking$"));
+    }
+
+    [Fact]
+    public async Task The_dashboard_counts_a_shipment_until_it_has_a_courier()
+    {
+        var shop = await DispatchTests.ShopAsync(api);
+        var first = await WaitingShipmentAsync(shop);
+        await WaitingShipmentAsync(shop);
+        var page = await _browser.OpenAsync("/dashboard");
+        var waiting = Number(page, "Shipments without a courier");
+        var before = int.Parse(await waiting.InnerTextAsync());
+
+        var courier = await DispatchTests.CourierAsync(
+            shop.Admin,
+            "bike",
+            true,
+            50.0520m,
+            19.9450m
+        );
+        await DispatchTests.AssignAsync(
+            shop.Admin,
+            first["id"]!.GetValue<Guid>(),
+            courier,
+            first.RowVersion()
+        );
+        await page.ReloadAsync();
+        await Expect(waiting).ToHaveTextAsync($"{before - 1}");
+    }
+
+    [Fact]
+    public async Task The_dashboard_shows_a_late_shipment_until_it_is_on_time()
+    {
+        var shop = await DispatchTests.ShopAsync(api);
+        var shipment = await WaitingShipmentAsync(shop);
+        var id = shipment["id"]!.GetValue<Guid>();
+        var courier = await DispatchTests.CourierAsync(
+            shop.Admin,
+            "bike",
+            true,
+            50.0520m,
+            19.9450m
+        );
+        await DispatchTests.AssignAsync(shop.Admin, id, courier, shipment.RowVersion());
+        await TrackingTests.RouteSetAsync(
+            api,
+            id,
+            courier,
+            "bike",
+            false,
+            """{"type":"LineString","coordinates":[[19.9450,50.0520],[19.9377,50.0706]]}""",
+            1000,
+            200,
+            2000,
+            400
+        );
+        // Promised before anything else in the database, so it is the first of the late ones.
+        await api.ExecuteAsync(
+            $"UPDATE tracking.routes SET promised_at = now() - interval '2 years' WHERE shipment_id = '{id}'"
+        );
+        var page = await _browser.OpenAsync("/dashboard");
+        var late = page.GetByRole(AriaRole.Region, new() { Name = "Running late" })
+            .GetByRole(AriaRole.Link, new() { Name = shipment["code"]!.GetValue<string>() });
+        await Expect(late).ToBeVisibleAsync();
+
+        await api.ExecuteAsync(
+            $"UPDATE tracking.routes SET promised_at = now() + interval '1 day' WHERE shipment_id = '{id}'"
+        );
+        await page.ReloadAsync();
+        await Expect(page.Locator("main .animate-pulse")).ToHaveCountAsync(0);
+        await Expect(late).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task The_dashboard_says_that_nothing_waits()
+    {
+        await api.ExecuteAsync(
+            "UPDATE ordering.orders SET status = 'cancelled' WHERE status IN ('placed', 'picking')"
+        );
+        var page = await _browser.OpenAsync("/dashboard");
+        var card = page.GetByRole(AriaRole.Region, new() { Name = "Orders to pack" });
+
+        await Expect(card.GetByText("Nothing to pack.")).ToBeVisibleAsync();
+        Assert.DoesNotContain("0", await card.InnerTextAsync());
+    }
+
+    [Fact]
+    public async Task A_card_of_the_dashboard_fails_alone()
+    {
+        await PagesAsync();
+        await api.ExecuteAsync("REVOKE SELECT ON compliance.courier_documents FROM shipment_api");
+        try
+        {
+            var page = await _browser.OpenAsync("/dashboard");
+            await Expect(Number(page, "Orders to pack")).ToBeVisibleAsync();
+            var failed = page.GetByRole(AriaRole.Region)
+                .Filter(new() { HasText = "This could not be read." });
+            await Expect(failed).ToHaveCountAsync(1);
+            await Expect(failed).ToContainTextAsync("Courier documents");
+        }
+        finally
+        {
+            await api.ExecuteAsync("GRANT SELECT ON compliance.courier_documents TO shipment_api");
+        }
+    }
+
+    private static ILocator Number(IPage page, string card) =>
+        page.GetByRole(AriaRole.Region, new() { Name = card }).Locator("span.text-3xl");
+
+    private async Task<JsonObject> WaitingShipmentAsync(DispatchTests.Shop shop) =>
+        await DispatchTests.ShipmentAsync(
+            api,
+            shop.Admin,
+            await DispatchTests.PackedOrderAsync(shop, (shop.Bread, 1))
+        );
+
     [Theory]
     [InlineData(390)]
     [InlineData(768)]
@@ -282,7 +414,7 @@ public sealed class BrowserTests(ApiFixture api) : IAsyncLifetime
         );
         return
         [
-            ("/dashboard", "main .leaflet-container"),
+            ("/dashboard", "main section li a"),
             ("/orders", "tbody a"),
             ($"/orders/{order}", "tfoot"),
             ("/picking", "main li a"),

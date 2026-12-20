@@ -44,8 +44,8 @@ Each one with its reason, and when to revisit it, is in [`docs/adr/`](docs/adr/R
 
 ## State
 
-Done: specs 001-006 - partners, customers and the catalog, couriers and compliance, orders and picking, dispatch, tracking,
-billing and tips. What each one does, with its proof, is in [`docs/specs/`](docs/specs/README.md).
+Done: specs 001-006 and 008 - partners, customers and the catalog, couriers and compliance, orders and picking, dispatch,
+tracking, billing and tips, the dashboard of what waits. What each one does, with its proof, is in [`docs/specs/`](docs/specs/README.md).
 
 Under them, without a spec of their own:
 - sign-in with a username (`admin`), or "Sign in as the default admin" without a password (local demo only,
@@ -54,5 +54,4 @@ Under them, without a spec of their own:
 - `docker-compose.yml` with everything it needs, and tests on PostgreSQL 18 (`./verify`);
 - the demo data of Kraków: 6 partners, 8 pickup points, 98 products, 12 customers, 10 couriers with documents.
 
-Not built: [007 e-mails to customers](docs/specs/007-customer-emails.md), rejected on 2026-12-18. Drafts waiting for
-the author: [008 dashboard](docs/specs/008-dashboard.md) and [009 search](docs/specs/009-search.md).
+Not built: [007 e-mails to customers](docs/specs/007-customer-emails.md), rejected on 2026-12-18. Draft: [009 search](docs/specs/009-search.md).
