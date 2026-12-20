@@ -318,6 +318,9 @@
             _point = null;
             _addresses = await ListCustomerAddressesHandler.Handle(customer.Id);
             _address = _addresses.FirstOrDefault(a => a.IsDefault);
+            // A partner chosen before stays: its points are quoted again, for this customer's address.
+            if (_partner is not null)
+                await QuoteAsync();
         }
         _step = 1;
     }

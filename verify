@@ -13,6 +13,7 @@
 #   billing   ledger: authorization, capture, refunds, commission, payouts (trait verify=billing)
 #   web       public and protected pages and assets, Scalar, OpenAPI,
 #             logout, cross-site writes, API 404s                      (trait verify=web)
+#   browser   the pages in a real Chrome: dialogs, errors, navigation  (trait verify=browser; needs Chrome installed)
 #   emails    the templates of the customer's e-mails               (trait verify=emails)
 #   all       everything above
 # Tests need Docker (Testcontainers: PostgreSQL 18, the schema from the EF Core migrations through Shipment.DbMigrator).
@@ -20,7 +21,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-groups=(domain schema platform crm catalog carriers compliance ordering dispatch tracking billing web emails)
+groups=(domain schema platform crm catalog carriers compliance ordering dispatch tracking billing web browser emails)
 
 usage() {
   echo "usage: ./verify <$(IFS='|'; echo "${groups[*]}")|all>" >&2

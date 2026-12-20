@@ -45,7 +45,7 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
             Database = "shipment",
         }.ConnectionString;
 
-    private string AppConnection =>
+    internal string AppConnection =>
         new NpgsqlConnectionStringBuilder(AdminConnection)
         {
             Username = "shipment_api",
