@@ -5,6 +5,9 @@
 artifacts/
 publish/
 
+# Wolverine handler code: generated in Dockerfile.runner
+apps/Shipment.Runner/Internal/Generated/
+
 # Tests / coverage
 TestResults/
 coverage/

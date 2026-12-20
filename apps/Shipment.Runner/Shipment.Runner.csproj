@@ -8,7 +8,8 @@
     <PackageReference Include="WolverineFx" />
     <PackageReference Include="WolverineFx.Postgresql" />
     <PackageReference Include="WolverineFx.RabbitMQ" />
-    <!-- Wolverine compiles its handler code at start; without it the host refuses to run. -->
+    <!-- Compiles Wolverine's handler code at start in Development, and writes it for the image (codegen write in
+         Dockerfile.runner); in Production it is loaded pre-generated. -->
     <PackageReference Include="WolverineFx.RuntimeCompilation" />
   </ItemGroup>
   <ItemGroup>

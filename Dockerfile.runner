@@ -21,6 +21,14 @@ RUN dotnet restore apps/Shipment.Runner/Shipment.Runner.csproj
 # 2) Sources and publish.
 COPY libs/ libs/
 COPY apps/Shipment.Runner/ apps/Shipment.Runner/
+# In Production Wolverine only loads handler code generated beforehand: write it to Internal/Generated, publish compiles
+# it in. The command connects to nothing; the options are only there to pass their validation.
+RUN dotnet build apps/Shipment.Runner/Shipment.Runner.csproj --configuration $CONFIGURATION --no-restore \
+    && ASPNETCORE_ENVIRONMENT=Production \
+        ConnectionStrings__shipment="Host=codegen;Database=codegen;Username=codegen;Password=codegen" \
+        RabbitMq__Host=codegen RabbitMq__UserName=codegen RabbitMq__Password=codegen \
+        dotnet run --project apps/Shipment.Runner --configuration $CONFIGURATION --no-build --no-launch-profile \
+        -- codegen write
 RUN dotnet publish apps/Shipment.Runner/Shipment.Runner.csproj \
     --configuration $CONFIGURATION \
     --no-restore \

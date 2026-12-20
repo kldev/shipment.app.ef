@@ -30,6 +30,12 @@ docs/                       specs, domain, design, ADRs, screens
 5. The REST API (`/api/v1/...`, constants in `Http/ApiRoutes.cs`, one `IEndpointGroup` per context) is the same
    handlers behind Minimal API endpoints, each next to its handler; `/openapi/v1.json` describes it.
 
+## Handler code of the runner
+
+Wolverine wraps each message handler in generated C#. In Development it compiles that code at start. The image runs in
+Production, where Wolverine only loads code generated beforehand: `Dockerfile.runner` runs `codegen write` and compiles
+the result in. The generated files (`apps/Shipment.Runner/Internal/Generated/`) are never committed.
+
 ## Database roles
 
 | Role | What it does |

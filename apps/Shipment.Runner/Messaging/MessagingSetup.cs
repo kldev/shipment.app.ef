@@ -1,6 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 using JasperFx;
-using JasperFx.CodeGeneration;
 using JasperFx.CodeGeneration.Model;
 using Shipment.Messaging.Contracts;
 using Wolverine;
@@ -31,12 +30,6 @@ public static class MessagingSetup
                     $"{RabbitMqOptions.SectionName} is not set."
                 );
             Validator.ValidateObject(rabbitMq, new ValidationContext(rabbitMq), true);
-
-            // Compile the handler code at start in the image too: from Wolverine 7 the Production profile expects it
-            // pre-generated and refuses to start without it.
-            builder.Services.CritterStackDefaults(x =>
-                x.Production.GeneratedCodeMode = TypeLoadMode.Dynamic
-            );
 
             builder.Host.UseWolverine(options =>
             {

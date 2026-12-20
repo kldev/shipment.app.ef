@@ -1,6 +1,7 @@
 **/bin/
 **/obj/
 **/TestResults/
+apps/Shipment.Runner/Internal/Generated/
 **/node_modules/
 **/.git
 .husky/
