@@ -22,7 +22,7 @@ Out of scope: accounts for couriers; the admin acts for them (ADR 0006).
 - [x] A busy courier can neither end the shift nor change the vehicle - `./verify carriers` (`CarriersTests`,
       `CarriersGapTests`)
 - [x] A bike courier is cleared with a verified ID; a car or van courier also needs a driving licence and vehicle
-      insurance - `./verify compliance` (`ComplianceTests`), `./verify domain` (`DomainTests`)
+      insurance - `./verify compliance` (`ComplianceTests`), `./verify domain` (`ClearanceRulesTests`)
 - [x] A document valid until today still counts; an expired one blocks and the reason says which -
       `./verify compliance` (`ComplianceGapTests`)
 - [x] A courier who is not cleared may start a shift but cannot be assigned - `./verify compliance`
