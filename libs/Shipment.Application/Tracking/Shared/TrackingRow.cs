@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Shipment.Domain.Dispatch;
-using Shipment.Domain.Tracking;
 using Shipment.Persistence;
 
 namespace Shipment.Application.Tracking;
