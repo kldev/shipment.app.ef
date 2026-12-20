@@ -20,18 +20,29 @@ Push-Location $PSScriptRoot
 try {
     docker info *> $null
     if ($LASTEXITCODE -ne 0) {
-        Write-Host 'Docker is not running - the tests start PostgreSQL in a container (Testcontainers).'
+        Write-Host 'Docker is not running - the tests start their containers (Testcontainers).'
         exit 1
     }
 
-    dotnet build tests/Shipment.Tests --nologo -v q
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    # The runner's tests are a project of their own: another host, and a broker the others do not need.
+    $projects = switch ($Name) {
+        'all' { 'tests/Shipment.Tests', 'tests/Shipment.Runner.Tests' }
+        'runner' { 'tests/Shipment.Runner.Tests' }
+        default { 'tests/Shipment.Tests' }
+    }
 
     # Exit code 8 of the test platform = no test matched: a group without tests is a failure, not a pass.
-    $arguments = @('test', '--project', 'tests/Shipment.Tests', '--no-build')
-    if ($Name -ne 'all') { $arguments += '--', '--filter-trait', "verify=$Name" }
-    dotnet @arguments
-    exit $LASTEXITCODE
+    # Every project runs, also after a failed one.
+    $failed = 0
+    foreach ($project in $projects) {
+        dotnet build $project --nologo -v q
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        $arguments = @('test', '--project', $project, '--no-build')
+        if ($Name -ne 'all') { $arguments += '--', '--filter-trait', "verify=$Name" }
+        dotnet @arguments
+        if ($LASTEXITCODE -ne 0) { $failed = $LASTEXITCODE }
+    }
+    exit $failed
 }
 finally {
     Pop-Location

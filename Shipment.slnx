@@ -15,6 +15,7 @@
     <Project Path="libs/Shipment.Persistence/Shipment.Persistence.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Shipment.Runner.Tests/Shipment.Runner.Tests.csproj" />
     <Project Path="tests/Shipment.Tests/Shipment.Tests.csproj" />
   </Folder>
 </Solution>

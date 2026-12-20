@@ -23,3 +23,5 @@ paths:
 - What only a browser shows (dialogs, focus, navigation, a lost database) is a `BrowserTest` in `Browser/`: Playwright
   with the installed Chrome, the real host on Kestrel.
 - Event handlers are also tested for the same event delivered twice.
+- `Shipment.Tests` calls a reaction's slice itself. What the runner adds - relay, broker, Wolverine, OSRM - is tested in
+  `Shipment.Runner.Tests` (group `runner`): a test does what people do and waits for the events (`Trip`, `EventuallyAsync`).

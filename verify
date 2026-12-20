@@ -17,13 +17,14 @@
 #   browser   the pages in a real Chrome: dialogs, errors, navigation  (trait verify=browser; needs Chrome installed)
 #   search    the search of the top bar, per context                  (trait verify=search)
 #   emails    the templates of the customer's e-mails               (trait verify=emails)
+#   runner    the outbox through RabbitMQ to the reactions, in the real runner (tests/Shipment.Runner.Tests)
 #   all       everything above
-# Tests need Docker (Testcontainers: PostgreSQL 18, the schema from the EF Core migrations through Shipment.DbMigrator).
+# Tests need Docker (Testcontainers: PostgreSQL 18 and, for the runner, RabbitMQ; the schema from the EF Core migrations through Shipment.DbMigrator).
 # Machines have 32 GB: the default build and test settings, no throttling.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-groups=(domain schema platform crm catalog carriers compliance ordering dispatch tracking billing web browser search emails)
+groups=(domain schema platform crm catalog carriers compliance ordering dispatch tracking billing web browser search emails runner)
 
 usage() {
   echo "usage: ./verify <$(IFS='|'; echo "${groups[*]}")|all>" >&2
@@ -38,13 +39,25 @@ name="$1"
 }
 
 if ! docker info >/dev/null 2>&1; then
-  echo "Docker is not running - the tests start PostgreSQL in a container (Testcontainers)." >&2
+  echo "Docker is not running - the tests start their containers (Testcontainers)." >&2
   exit 1
 fi
 
 filter=()
 [[ "$name" == "all" ]] || filter=(--filter-trait "verify=$name")
 
-dotnet build tests/Shipment.Tests --nologo -v q
+# The runner's tests are a project of their own: another host, and a broker the others do not need.
+case "$name" in
+  all) projects=(tests/Shipment.Tests tests/Shipment.Runner.Tests) ;;
+  runner) projects=(tests/Shipment.Runner.Tests) ;;
+  *) projects=(tests/Shipment.Tests) ;;
+esac
+
 # Exit code 8 of the test platform = no test matched: a group without tests is a failure, not a pass.
-dotnet test --project tests/Shipment.Tests --no-build -- "${filter[@]}"
+# Every project runs, also after a failed one.
+failed=0
+for project in "${projects[@]}"; do
+  dotnet build "$project" --nologo -v q
+  dotnet test --project "$project" --no-build -- "${filter[@]}" || failed=$?
+done
+exit "$failed"
