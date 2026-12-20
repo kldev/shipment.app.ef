@@ -149,6 +149,16 @@ public sealed class BrowserTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_unknown_address_is_the_not_found_page()
+    {
+        var page = await _browser.OpenAsync("/dashboard");
+        var response = await page.GotoAsync("/nope");
+        Assert.Equal(404, response!.Status);
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Page not found" }))
+            .ToBeVisibleAsync();
+    }
+
+    [Fact]
     public async Task Leaving_a_page_before_its_map_has_loaded_breaks_nothing()
     {
         var page = await _browser.OpenAsync("/customers");

@@ -34,6 +34,9 @@ internal static class RequestPipeline
                         createScopeForStatusCodePages: true
                     )
             );
+            // After the pages' 404: the second run with /not-found must be routed again. Without this line the framework
+            // routes once, before everything, and an unknown address is an empty answer.
+            app.UseRouting();
             app.UseCrossSiteWriteGuard();
             app.UseRateLimiter();
             app.UseAuthentication();
