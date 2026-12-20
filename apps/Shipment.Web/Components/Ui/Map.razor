@@ -17,6 +17,7 @@
 
     private ElementReference _element;
     private bool _failed;
+    private bool _disposed;
     private IJSObjectReference? _module;
     private IJSObjectReference? _map;
     private DotNetObjectReference<Map>? _self;
@@ -58,8 +59,14 @@
         {
             if (firstRender)
             {
-                _self = DotNetObjectReference.Create(this);
                 _module = await Js.InvokeAsync<IJSObjectReference>("import", "./js/map.js");
+                // The user may have left the page while the script was loading: the map is gone, only the module is left.
+                if (_disposed)
+                {
+                    await _module.DisposeAsync();
+                    return;
+                }
+                _self = DotNetObjectReference.Create(this);
                 _map = await _module.InvokeAsync<IJSObjectReference>(
                     "create",
                     _element,
@@ -67,12 +74,17 @@
                     new { latitude = DefaultLatitude, longitude = DefaultLongitude, zoom = 12 }
                 );
             }
-            if (_map is null)
+            if (_map is not { } map)
                 return;
+            if (_disposed)
+            {
+                await DisposeMapAsync();
+                return;
+            }
             if (!ReferenceEquals(_shown, Markers))
             {
                 // Fit only when the set of markers is new, so a redraw keeps what the user zoomed into.
-                await _map.InvokeVoidAsync(
+                await map.InvokeVoidAsync(
                     "setMarkers",
                     Markers.Select(m => new { m.Latitude, m.Longitude, m.Label, m.Kind, m.Popup }),
                     _shown is null || _shown.Count != Markers.Count
@@ -81,7 +93,7 @@
             }
             if (!ReferenceEquals(_linesShown, Lines))
             {
-                await _map.InvokeVoidAsync(
+                await map.InvokeVoidAsync(
                     "setLines",
                     Lines.Select(l => new { points = l.Points.Select(p => new[] { p.Latitude, p.Longitude }), kind = l.Kind }),
                     (_linesShown is null || _linesShown.Count == 0) && Lines.Count > 0
@@ -90,12 +102,16 @@
             }
             var picker = (Picking, PickedLatitude, PickedLongitude);
             if (picker != _picker && (firstRender || picker.Picking != _picker.Picking))
-                await _map.InvokeVoidAsync("setPicker", Picking, PickedLatitude, PickedLongitude);
+                await map.InvokeVoidAsync("setPicker", Picking, PickedLatitude, PickedLongitude);
             _picker = picker;
         }
         catch (JSDisconnectedException)
         {
             // The circuit is gone with the browser tab: nothing left to draw on.
+        }
+        catch (ObjectDisposedException) when (_disposed)
+        {
+            // The user left the page between two steps of the drawing.
         }
         catch (JSException exception)
         {
@@ -110,13 +126,10 @@
 
     public async ValueTask DisposeAsync()
     {
+        _disposed = true;
         try
         {
-            if (_map is not null)
-            {
-                await _map.InvokeVoidAsync("dispose");
-                await _map.DisposeAsync();
-            }
+            await DisposeMapAsync();
             if (_module is not null)
                 await _module.DisposeAsync();
         }
@@ -125,5 +138,21 @@
             // The circuit is gone with the browser tab: nothing left to clean up there.
         }
         _self?.Dispose();
+    }
+
+    private async Task DisposeMapAsync()
+    {
+        if (_map is not { } map)
+            return;
+        _map = null;
+        try
+        {
+            await map.InvokeVoidAsync("dispose");
+            await map.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone with the browser tab, and the map with it.
+        }
     }
 }

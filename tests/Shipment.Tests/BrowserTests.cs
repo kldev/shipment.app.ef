@@ -133,6 +133,36 @@ public sealed class BrowserTests(ApiFixture api) : IAsyncLifetime
         await Expect(rows.First.GetByRole(AriaRole.Checkbox)).Not.ToBeCheckedAsync();
     }
 
+    [Fact]
+    public async Task Leaving_a_page_before_its_map_has_loaded_breaks_nothing()
+    {
+        var page = await _browser.OpenAsync("/customers");
+        await Expect(page.Locator("tbody a").First).ToBeVisibleAsync();
+        var asked = new TaskCompletionSource<IRoute>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        await page.RouteAsync("**/js/map*.js", asked.SetResult);
+
+        await page.MenuAsync("Couriers");
+        var script = await asked.Task.WaitAsync(
+            TimeSpan.FromSeconds(10),
+            TestContext.Current.CancellationToken
+        );
+        await page.MenuAsync("Users");
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Users" })).ToBeVisibleAsync();
+        await script.ContinueAsync();
+        // The page has the script too, and then one more round trip: the circuit has seen the late answer.
+        await page.EvaluateAsync("url => import(url).then(() => null)", script.Request.Url);
+        await page.ButtonAsync("Change theme");
+        await page.WaitForFunctionAsync(
+            "() => document.documentElement.classList.contains('dark')"
+        );
+        await page.ButtonAsync("Change theme");
+
+        await Expect(page.GetByRole(AriaRole.Alert)).ToHaveCountAsync(0);
+        await Expect(page.Locator("tbody tr").First).ToBeVisibleAsync();
+    }
+
     private static async Task ChooseCustomerAsync(ILocator dialog, string email)
     {
         await dialog.ButtonAsync(email);
