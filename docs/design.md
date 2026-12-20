@@ -20,7 +20,9 @@ docs/                       specs, domain, design, ADRs, screens
 
 ## A request (ADR 0013, 0014)
 
-1. The browser holds the session cookie `shipment.auth` (8 h, `Session__Lifetime`).
+1. The browser holds the session cookie `shipment.auth` (8 h, `Session__Lifetime`). Every request that needs a session
+   checks that the account is still active (`AccountCheck`), an open circuit every minute (`SessionRevalidation`): an
+   account made inactive is signed out.
 2. A Blazor page calls a slice's handler in process (`UpdatePartner.Handler`). The circuit's user is
    the actor (`CurrentActor`, set by a `CircuitHandler`); an API request's user is the request's.
 3. The handler makes a short `ShipmentDbContext` (scoped factory), loads the aggregate, checks the row version the

@@ -21,20 +21,22 @@ public static class PersistenceSetup
             string applicationName
         )
         {
-            var dataSource = new NpgsqlDataSourceBuilder(connectionString)
-            {
-                ConnectionStringBuilder =
+            // Built by the container, so the host closes the pool when it stops; an instance it is given it never disposes.
+            services.AddSingleton<NpgsqlDataSource>(_ =>
+                new NpgsqlDataSourceBuilder(connectionString)
                 {
-                    ApplicationName = applicationName,
-                    GssEncryptionMode = GssEncryptionMode.Disable,
-                },
-            }.Build();
-            services.AddSingleton(dataSource);
+                    ConnectionStringBuilder =
+                    {
+                        ApplicationName = applicationName,
+                        GssEncryptionMode = GssEncryptionMode.Disable,
+                    },
+                }.Build()
+            );
             services.AddScoped<AuditInterceptor>();
             services.AddDbContextFactory<ShipmentDbContext>(
                 (sp, options) =>
                     options
-                        .UseShipmentNpgsql(dataSource)
+                        .UseShipmentNpgsql(sp.GetRequiredService<NpgsqlDataSource>())
                         .AddInterceptors(sp.GetRequiredService<AuditInterceptor>()),
                 ServiceLifetime.Scoped
             );

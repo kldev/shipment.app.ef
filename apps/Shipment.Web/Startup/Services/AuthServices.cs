@@ -52,6 +52,7 @@ internal static class AuthServices
                         cookie.SlidingExpiration = false;
                         cookie.LoginPath = "/sign-in";
                         cookie.AccessDeniedPath = "/access-denied";
+                        cookie.Events.OnValidatePrincipal = AccountCheck.ValidateAsync;
                         // The API answers with a status; pages and Scalar redirect to the sign-in page.
                         cookie.Events.OnRedirectToLogin = ctx => StatusOrRedirect(ctx, 401);
                         cookie.Events.OnRedirectToAccessDenied = ctx => StatusOrRedirect(ctx, 403);

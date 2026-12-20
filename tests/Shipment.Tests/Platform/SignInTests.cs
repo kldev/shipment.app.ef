@@ -55,6 +55,35 @@ public sealed class SignInTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task An_open_session_ends_when_its_account_is_made_inactive()
+    {
+        var username = await api.AddAdminAsync($"leaving.{Guid.NewGuid():N}"[..20], "Leaving Now");
+        var session = await api.AsAsync(username);
+        Assert.Equal(OK, await session.StatusAsync(ApiRoutes.Me));
+
+        await api.ExecuteAsync(
+            $"UPDATE identity.users SET status = 'inactive' WHERE username = '{username}'"
+        );
+
+        Assert.Equal(Unauthorized, await session.StatusAsync(ApiRoutes.Me));
+    }
+
+    [Fact]
+    public async Task The_pages_are_closed_to_an_account_made_inactive()
+    {
+        var username = await api.AddAdminAsync($"leaving.{Guid.NewGuid():N}"[..20], "Leaving Now");
+        var session = await api.AsAsync(username);
+        await api.ExecuteAsync(
+            $"UPDATE identity.users SET status = 'inactive' WHERE username = '{username}'"
+        );
+
+        var page = await session.GetAsync("/dashboard", Ct);
+
+        Assert.Equal(Redirect, page.StatusCode);
+        Assert.Contains("/sign-in", page.Headers.Location!.OriginalString);
+    }
+
+    [Fact]
     public async Task The_demo_sign_in_opens_a_session_for_the_api()
     {
         // DemoSignIn is on in appsettings.Development (the tests' environment): no password, the default admin.
