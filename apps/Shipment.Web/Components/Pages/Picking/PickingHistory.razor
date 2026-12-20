@@ -79,7 +79,7 @@ else if (_rows.Count > 0)
                 {
                     <tr @key="row.Id" class="cursor-pointer hover:bg-muted/50" @onclick="@(() => Navigation.NavigateTo($"orders/{row.Id}"))">
                         <td>
-                            <a href="@($"orders/{row.Id}")" class="font-mono font-medium hover:underline">@row.Code</a>
+                            <a href="@($"orders/{row.Id}")" @onclick:stopPropagation="true" class="font-mono font-medium hover:underline">@row.Code</a>
                             <p class="text-xs text-muted-foreground">@row.CustomerName</p>
                         </td>
                         <td>

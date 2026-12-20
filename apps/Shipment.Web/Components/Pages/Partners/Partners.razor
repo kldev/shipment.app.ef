@@ -44,7 +44,7 @@ else if (_partners is not null)
                 {
                     <tr @key="partner.Id" class="cursor-pointer" @onclick="@(() => Navigation.NavigateTo($"partners/{partner.Id}"))">
                         <td>
-                            <a href="@($"partners/{partner.Id}")" class="flex items-center gap-3 font-medium hover:underline">
+                            <a href="@($"partners/{partner.Id}")" @onclick:stopPropagation="true" class="flex items-center gap-3 font-medium hover:underline">
                                 <span class="flex size-8 items-center justify-center rounded-lg bg-accent text-accent-foreground">
                                     <Icon Name="@Labels.PartnerIcon(partner.Kind)" />
                                 </span>

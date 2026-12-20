@@ -133,6 +133,21 @@ public sealed class BrowserTests(ApiFixture api) : IAsyncLifetime
         await Expect(rows.First.GetByRole(AriaRole.Checkbox)).Not.ToBeCheckedAsync();
     }
 
+    [Theory]
+    [InlineData("/customers")]
+    [InlineData("/partners")]
+    public async Task One_step_back_from_a_row_is_the_list_again(string list)
+    {
+        var page = await _browser.OpenAsync(list);
+        await page.Locator("tbody a").First.ClickAsync();
+        await Expect(page.GetByText("Back to")).ToBeVisibleAsync();
+
+        await page.GoBackAsync();
+
+        await Expect(page.Locator("tbody a").First).ToBeVisibleAsync();
+        Assert.Equal(list, new Uri(page.Url).AbsolutePath);
+    }
+
     [Fact]
     public async Task Leaving_a_page_before_its_map_has_loaded_breaks_nothing()
     {
