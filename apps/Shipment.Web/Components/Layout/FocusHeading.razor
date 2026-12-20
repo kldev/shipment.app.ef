@@ -1,0 +1,57 @@
+@* A new page puts the focus on its heading, so a screen reader says where it is - as FocusOnNavigate does, but that one
+   comes a moment after the page is drawn and takes the focus from whoever is typing already. *@
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+@inject ILogger<FocusHeading> Logger
+
+@code {
+    private IJSObjectReference? _module;
+    private Type? _page;
+    private bool _opened;
+
+    [Parameter, EditorRequired]
+    public RouteData RouteData { get; set; } = null!;
+
+    protected override void OnParametersSet()
+    {
+        // The same page with another id or query keeps the focus where it is.
+        if (_page == RouteData.PageType)
+            return;
+        _page = RouteData.PageType;
+        _opened = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_opened)
+            return;
+        _opened = false;
+        try
+        {
+            _module ??= await Js.InvokeAsync<IJSObjectReference>("import", "./Components/Layout/FocusHeading.razor.js");
+            await _module.InvokeVoidAsync("focusHeading");
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone with the browser tab.
+        }
+        catch (JSException exception)
+        {
+            // Only the focus is missing: the page works without it.
+            Logger.LogWarning(exception, "The heading could not be focused in the browser");
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_module is not null)
+                await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone with the browser tab.
+        }
+    }
+}

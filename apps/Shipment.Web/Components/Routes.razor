@@ -5,6 +5,13 @@
                 <RedirectToSignIn />
             </NotAuthorized>
         </AuthorizeRouteView>
-        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+        @if (RendererInfo.IsInteractive)
+        {
+            <FocusHeading RouteData="routeData" />
+        }
+        else
+        {
+            <FocusOnNavigate RouteData="routeData" Selector="h1" />
+        }
     </Found>
 </Router>

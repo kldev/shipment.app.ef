@@ -47,6 +47,48 @@ public sealed class SearchBarTests(ApiFixture api) : BrowserTest(api)
     }
 
     [Fact]
+    public async Task What_is_typed_the_moment_the_page_appears_is_searched()
+    {
+        var shop = await TestShop.OpenAsync(Api);
+        // A tab whose first page with a search is the one below: there the heading takes the focus last.
+        var page = await OpenAsync("/nope");
+        // Faster than any person: in the same moment in which the field is drawn.
+        await page.AddInitScriptAsync(
+            $$"""
+            new MutationObserver((_, observer) => {
+                const field = document.querySelector("input[role=combobox]");
+                if (!field) return;
+                observer.disconnect();
+                field.focus();
+                field.value = "{{shop.Customer.Email}}";
+                field.dispatchEvent(new Event("input", { bubbles: true }));
+            }).observe(document, { childList: true, subtree: true });
+            """
+        );
+
+        await page.GotoAsync("/customers");
+
+        await Expect(page.SearchResults()).ToHaveCountAsync(1);
+        await Expect(page.SearchField()).ToBeFocusedAsync();
+    }
+
+    [Fact]
+    public async Task An_opened_result_has_the_focus_on_its_heading()
+    {
+        var admin = await Api.AsAsync(ApiFixture.Admin);
+        var courier = Valid.Courier() with { DisplayName = $"Heading {Guid.NewGuid():N}" };
+        await admin.PostAsync(ApiRoutes.Couriers, courier);
+        var page = await OpenLoadedAsync("/billing", "tbody td");
+
+        await page.SearchField().FillAsync(courier.DisplayName);
+        await Expect(page.SearchResults()).ToHaveCountAsync(1);
+        await page.SearchField().PressAsync("Enter");
+
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Couriers", Exact = true }))
+            .ToBeFocusedAsync();
+    }
+
+    [Fact]
     public async Task The_results_are_moved_through_with_the_arrows_clicked_and_closed()
     {
         var shop = await TestShop.OpenAsync(Api);

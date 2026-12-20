@@ -21,6 +21,8 @@ Out of scope: products, words in another order than typed, a page of all results
 ## Decisions
 
 - It searches from two characters, 250 ms after the last one. Enter before the results are there opens the first one.
+- A page that opens puts the focus on its heading, but never takes it from somebody who is already at work on that page:
+  leaving the field closes the search.
 - Any part of a text matches, without regard to case and diacritics ("krol" finds "Król": the PostgreSQL extension
   `unaccent`); a phone number matches without regard to its spaces and dashes.
 - Orders and shipments are found by their customer too, because a caller rarely knows a code. Ended ones are found with
@@ -38,6 +40,10 @@ Out of scope: products, words in another order than typed, a page of all results
 - [x] When a courier's name, phone or plate, or a partner's name or code is typed, then they are found -
       `./verify search` (`SearchTests`)
 - [x] When the text changes while results are being read, then the results of the older text are never shown -
+      `./verify browser` (`SearchBarTests`)
+- [x] When somebody types the moment the page appears, then it is searched and the field keeps the focus -
+      `./verify browser` (`SearchBarTests`)
+- [x] When a courier is opened with the keyboard, then the focus moves from the field to the heading of Couriers -
       `./verify browser` (`SearchBarTests`)
 - [x] When nothing matches, then the list says so - `./verify browser` (`SearchBarTests`)
 - [x] When one context cannot be read, then the others still answer - `./verify browser` (`SearchBarTests`)
