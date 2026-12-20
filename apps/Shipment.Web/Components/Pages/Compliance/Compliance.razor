@@ -11,84 +11,95 @@
 
 <ErrorAlert Message="@_error" />
 
-<div class="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
-    <div class="card p-4">
-        <p class="field-label">Cleared</p>
-        <p class="mt-1 text-2xl font-semibold text-success tabular-nums">@_rows.Count(r => r.Cleared)</p>
-    </div>
-    <div class="card p-4">
-        <p class="field-label">Not cleared</p>
-        <p class="mt-1 text-2xl font-semibold text-destructive tabular-nums">@_rows.Count(r => !r.Cleared)</p>
-    </div>
-    <div class="card p-4">
-        <p class="field-label">A document expires within 30 days</p>
-        <p class="mt-1 text-2xl font-semibold tabular-nums">@_rows.Count(r => r.ExpiringSoon)</p>
-    </div>
-</div>
-
-<div class="space-y-3">
-    @foreach (var row in _rows)
-    {
-        var documents = _documents.Where(d => d.CourierId == row.CourierId).OrderBy(d => d.Kind).ToList();
-        <div @key="row.CourierId" class="card p-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex min-w-0 flex-wrap items-center gap-3">
-                    <span class="flex size-9 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-                        <Icon Name="@Labels.VehicleIcon(row.VehicleType)" />
-                    </span>
-                    <div>
-                        <p class="font-medium">@row.DisplayName</p>
-                        <p class="text-xs text-muted-foreground">
-                            @(row.NextExpiry is { } next ? $"next expiry {Labels.Date(next)}" : "no valid document")
-                        </p>
-                    </div>
-                    @if (row.Cleared)
-                    {
-                        <span class="badge badge-success">cleared</span>
-                    }
-                    else
-                    {
-                        <span class="badge badge-destructive">not cleared</span>
-                    }
-                    @foreach (var reason in row.Reasons)
-                    {
-                        <span class="badge badge-outline">@reason</span>
-                    }
-                </div>
-                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Open(row, null)"><Icon Name="plus" /> Document</button>
-            </div>
-            @if (documents.Count > 0)
-            {
-                @* Fixed columns line up from card to card; under 48rem the table scrolls inside its card. *@
-                <div class="mt-3 overflow-x-auto">
-                    <table class="table min-w-3xl table-fixed">
-                        <colgroup><col class="w-[24%]" /><col class="w-[16%]" /><col class="w-[16%]" /><col class="w-[19%]" /><col class="w-[25%]" /></colgroup>
-                        <tbody>
-                            @foreach (var document in documents)
-                            {
-                                <tr @key="document.Id">
-                                    <td>@Labels.DocumentKind(document.Kind)</td>
-                                    <td class="font-mono text-xs">@document.Number</td>
-                                    <td>@Labels.Date(document.ValidUntil)</td>
-                                    <td><DocumentState State="@document.State" DaysLeft="document.DaysLeft" /></td>
-                                    <td class="text-right whitespace-nowrap">
-                                        @if (document.VerifiedAt is null)
-                                        {
-                                            <button type="button" class="btn btn-outline btn-sm" @onclick="() => VerifyAsync(document)">
-                                                <Icon Name="badge-check" /> Verify
-                                            </button>
-                                        }
-                                        <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Open(row, document)">Renew</button>
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            }
+@if (!_loaded)
+{
+    <div class="h-40 animate-pulse rounded-xl bg-muted"></div>
+}
+else if (_rows.Count == 0)
+{
+    <EmptyState IconName="shield-check" Title="No couriers yet" Description="Add one on Couriers; the documents are kept here." />
+}
+else
+{
+    <div class="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div class="card p-4">
+            <p class="field-label">Cleared</p>
+            <p class="mt-1 text-2xl font-semibold text-success tabular-nums">@_rows.Count(r => r.Cleared)</p>
         </div>
-    }
-</div>
+        <div class="card p-4">
+            <p class="field-label">Not cleared</p>
+            <p class="mt-1 text-2xl font-semibold text-destructive tabular-nums">@_rows.Count(r => !r.Cleared)</p>
+        </div>
+        <div class="card p-4">
+            <p class="field-label">A document expires within 30 days</p>
+            <p class="mt-1 text-2xl font-semibold tabular-nums">@_rows.Count(r => r.ExpiringSoon)</p>
+        </div>
+    </div>
+
+    <div class="space-y-3">
+        @foreach (var row in _rows)
+        {
+            var documents = _documents.Where(d => d.CourierId == row.CourierId).OrderBy(d => d.Kind).ToList();
+            <div @key="row.CourierId" class="card p-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex min-w-0 flex-wrap items-center gap-3">
+                        <span class="flex size-9 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+                            <Icon Name="@Labels.VehicleIcon(row.VehicleType)" />
+                        </span>
+                        <div>
+                            <p class="font-medium">@row.DisplayName</p>
+                            <p class="text-xs text-muted-foreground">
+                                @(row.NextExpiry is { } next ? $"next expiry {Labels.Date(next)}" : "no valid document")
+                            </p>
+                        </div>
+                        @if (row.Cleared)
+                        {
+                            <span class="badge badge-success">cleared</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge-destructive">not cleared</span>
+                        }
+                        @foreach (var reason in row.Reasons)
+                        {
+                            <span class="badge badge-outline">@reason</span>
+                        }
+                    </div>
+                    <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Open(row, null)"><Icon Name="plus" /> Document</button>
+                </div>
+                @if (documents.Count > 0)
+                {
+                    @* Fixed columns line up from card to card; under 48rem the table scrolls inside its card. *@
+                    <div class="mt-3 overflow-x-auto">
+                        <table class="table min-w-3xl table-fixed">
+                            <colgroup><col class="w-[24%]" /><col class="w-[16%]" /><col class="w-[16%]" /><col class="w-[19%]" /><col class="w-[25%]" /></colgroup>
+                            <tbody>
+                                @foreach (var document in documents)
+                                {
+                                    <tr @key="document.Id">
+                                        <td>@Labels.DocumentKind(document.Kind)</td>
+                                        <td class="font-mono text-xs">@document.Number</td>
+                                        <td>@Labels.Date(document.ValidUntil)</td>
+                                        <td><DocumentState State="@document.State" DaysLeft="document.DaysLeft" /></td>
+                                        <td class="text-right whitespace-nowrap">
+                                            @if (document.VerifiedAt is null)
+                                            {
+                                                <button type="button" class="btn btn-outline btn-sm" @onclick="() => VerifyAsync(document)">
+                                                    <Icon Name="badge-check" /> Verify
+                                                </button>
+                                            }
+                                            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Open(row, document)">Renew</button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}
 
 @if (_editing is not null)
 {
@@ -102,6 +113,7 @@
     private ClearanceRow? _editing;
     private DocumentRow? _document;
     private string? _error;
+    private bool _loaded;
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
@@ -114,6 +126,7 @@
             .ThenBy(r => r.DisplayName, StringComparer.CurrentCulture)
             .ToList();
         _documents = await ListDocumentsHandler.Handle();
+        _loaded = true;
     }
 
     private void Open(ClearanceRow row, DocumentRow? document) => (_editing, _document) = (row, document);

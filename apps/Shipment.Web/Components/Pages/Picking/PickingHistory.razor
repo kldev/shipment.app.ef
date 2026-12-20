@@ -59,12 +59,16 @@
     }
 }
 
-@if (_loaded && _rows.Count == 0)
+@if (!_loaded)
+{
+    <div class="h-40 animate-pulse rounded-xl bg-muted"></div>
+}
+else if (_rows.Count == 0)
 {
     <EmptyState IconName="history" Title="No finished pickings in this period"
                 Description="An order shows up here once the store finishes packing it in Picking." />
 }
-else if (_rows.Count > 0)
+else
 {
     <div class="card overflow-x-auto">
         <table class="table">

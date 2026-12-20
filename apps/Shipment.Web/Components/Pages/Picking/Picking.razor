@@ -15,7 +15,7 @@
 
 <div class="mb-4 flex flex-wrap items-center gap-2">
     <button type="button" aria-pressed="@(_point is null ? "true" : "false")" class="@($"btn btn-sm {(_point is null ? "btn-secondary" : "btn-ghost")}")" @onclick="() => _point = null">
-        All points <span class="text-muted-foreground tabular-nums">@_queue.Count</span>
+        All points <span class="text-muted-foreground tabular-nums">@(_loaded ? _queue.Count : null)</span>
     </button>
     @foreach (var point in Points)
     {
@@ -25,7 +25,11 @@
     }
 </div>
 
-@if (_loaded && !Visible.Any())
+@if (!_loaded)
+{
+    <div class="h-40 animate-pulse rounded-xl bg-muted"></div>
+}
+else if (!Visible.Any())
 {
     <EmptyState IconName="package-check" Title="Nothing to pack" Description="New orders show up here as soon as they are placed." />
 }

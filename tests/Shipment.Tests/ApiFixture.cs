@@ -158,6 +158,19 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         await command.ExecuteNonQueryAsync();
     }
 
+    /// <summary>Holds every read of a table until disposed: what a page shows while it waits for the database.</summary>
+    public async Task<IAsyncDisposable> LockAsync(string table)
+    {
+        var connection = new NpgsqlConnection(AdminConnection);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            $"BEGIN; LOCK TABLE {table} IN ACCESS EXCLUSIVE MODE",
+            connection
+        );
+        await command.ExecuteNonQueryAsync();
+        return connection;
+    }
+
     /// <summary>One value read as the superuser - for checking what a table stores, not what the API shows.</summary>
     public async Task<T> ScalarAsync<T>(string sql)
     {

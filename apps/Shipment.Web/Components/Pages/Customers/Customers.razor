@@ -22,7 +22,11 @@
 {
     <div class="h-40 animate-pulse rounded-xl bg-muted"></div>
 }
-else if (_customers is not null)
+else if (!Visible.Any())
+{
+    <EmptyState IconName="users" Title="No customers here" Description="Nobody matches the search. New customer adds one." />
+}
+else
 {
     <div class="card overflow-x-auto">
         <table class="table">

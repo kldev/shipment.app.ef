@@ -14,17 +14,21 @@
 
 <div class="mb-4 flex flex-wrap items-center gap-2">
     <button type="button" aria-pressed="@(_status is null ? "true" : "false")" class="@($"btn btn-sm {(_status is null ? "btn-secondary" : "btn-ghost")}")" @onclick="() => _status = null">
-        All <span class="text-muted-foreground tabular-nums">@_orders.Count</span>
+        All <span class="text-muted-foreground tabular-nums">@(_loaded ? _orders.Count : null)</span>
     </button>
     @foreach (var (value, name, _) in Labels.OrderStatuses)
     {
         <button type="button" aria-pressed="@(_status == value ? "true" : "false")" class="@($"btn btn-sm {(_status == value ? "btn-secondary" : "btn-ghost")}")" @onclick="() => _status = value">
-            @name <span class="text-muted-foreground tabular-nums">@_orders.Count(o => o.Status == value)</span>
+            @name <span class="text-muted-foreground tabular-nums">@(_loaded ? _orders.Count(o => o.Status == value) : null)</span>
         </button>
     }
 </div>
 
-@if (_loaded && !Visible.Any())
+@if (!_loaded)
+{
+    <div class="h-40 animate-pulse rounded-xl bg-muted"></div>
+}
+else if (!Visible.Any())
 {
     <EmptyState IconName="shopping-cart" Title="No orders here"
                 Description="Place one with New order: a customer, one partner's products, a pickup point and the fee by distance." />
@@ -72,12 +76,19 @@ else
     </div>
 }
 
+@if (_orders.Count == Newest)
+{
+    <p class="mt-3 text-xs text-muted-foreground">The newest @Newest orders; the numbers above count only these.</p>
+}
+
 @if (_wizardOpen)
 {
     <OrderWizard OnClose="() => _wizardOpen = false" OnPlaced="Placed" />
 }
 
 @code {
+    private const int Newest = 200;
+
     private IReadOnlyList<OrderRow> _orders = [];
     private OrderStatus? _status;
     private bool _loaded;
@@ -89,7 +100,7 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        _orders = await ListOrdersHandler.Handle(take: 200);
+        _orders = await ListOrdersHandler.Handle(take: Newest);
         _loaded = true;
     }
 }

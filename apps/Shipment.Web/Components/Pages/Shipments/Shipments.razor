@@ -16,12 +16,16 @@
     @foreach (var (name, statuses) in Tabs)
     {
         <button type="button" aria-pressed="@(_tab == name ? "true" : "false")" class="@($"btn btn-sm {(_tab == name ? "btn-secondary" : "btn-ghost")}")" @onclick="() => _tab = name">
-            @name <span class="text-muted-foreground tabular-nums">@_shipments.Count(s => statuses.Length == 0 || statuses.Contains(s.Status))</span>
+            @name <span class="text-muted-foreground tabular-nums">@(_loaded ? _shipments.Count(s => statuses.Length == 0 || statuses.Contains(s.Status)) : null)</span>
         </button>
     }
 </div>
 
-@if (_loaded && !Visible.Any())
+@if (!_loaded)
+{
+    <div class="h-40 animate-pulse rounded-xl bg-muted"></div>
+}
+else if (!Visible.Any())
 {
     <EmptyState IconName="package" Title="No shipments here" Description="Finish picking an order and its shipment shows up as available." />
 }

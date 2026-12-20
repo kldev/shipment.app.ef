@@ -298,6 +298,31 @@ public sealed class BrowserTests(ApiFixture api) : IAsyncLifetime
         ];
     }
 
+    [Theory]
+    [InlineData("/orders", "ordering.orders", "tbody a")]
+    [InlineData("/billing", "billing.entries", "tbody td")]
+    [InlineData("/compliance", "compliance.courier_documents", "tbody button")]
+    [InlineData("/couriers", "carriers.couriers", "tbody button")]
+    public async Task A_page_that_waits_for_its_data_shows_no_zeros(
+        string path,
+        string table,
+        string loaded
+    )
+    {
+        await PagesAsync();
+        IPage page;
+        await using (await api.LockAsync(table))
+        {
+            page = await _browser.OpenAsync(path);
+            await Expect(page.Locator("main .animate-pulse")).ToBeVisibleAsync();
+            Assert.DoesNotMatch(
+                @"(^|\s)0(\.00)?(\s|$)",
+                await page.Locator("main").InnerTextAsync()
+            );
+        }
+        await Expect(page.Locator(loaded).First).ToBeVisibleAsync();
+    }
+
     private static async Task ChooseCustomerAsync(ILocator dialog, string email)
     {
         await dialog.ButtonAsync(email);

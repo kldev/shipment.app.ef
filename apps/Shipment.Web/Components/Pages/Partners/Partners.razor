@@ -28,11 +28,11 @@
 {
     <div class="h-40 animate-pulse rounded-xl bg-muted"></div>
 }
-else if (_partners is { Count: 0 })
+else if (!Visible.Any())
 {
-    <EmptyState IconName="store" Title="No partners yet" Description="Add the first store or restaurant." />
+    <EmptyState IconName="store" Title="No partners here" Description="New partner adds a store or a restaurant." />
 }
-else if (_partners is not null)
+else
 {
     <div class="card overflow-x-auto">
         <table class="table">
@@ -40,7 +40,7 @@ else if (_partners is not null)
                 <tr><th>Partner</th><th>Code</th><th>Kind</th><th class="text-right">Commission</th><th class="text-right">Pickup points</th><th>Status</th></tr>
             </thead>
             <tbody>
-                @foreach (var partner in _partners.Where(p => _kind is null || p.Kind == _kind))
+                @foreach (var partner in Visible)
                 {
                     <tr @key="partner.Id" class="cursor-pointer" @onclick="@(() => Navigation.NavigateTo($"partners/{partner.Id}"))">
                         <td>
@@ -72,6 +72,8 @@ else if (_partners is not null)
     private IReadOnlyList<PartnerRow>? _partners;
     private PartnerKind? _kind;
     private bool _creating;
+
+    private IEnumerable<PartnerRow> Visible => (_partners ?? []).Where(p => _kind is null || p.Kind == _kind);
 
     protected override async Task OnInitializedAsync() => _partners = await ListPartnersHandler.Handle();
 }
