@@ -1,3 +1,5 @@
+using Shipment.Domain.Dispatch;
+
 namespace Shipment.Domain.Tracking;
 
 public enum RouteLeg
@@ -8,6 +10,9 @@ public enum RouteLeg
 
 /// <summary>A leg as the router gave it: a GeoJSON LineString, metres and seconds.</summary>
 public sealed record LegData(string GeoJson, int DistanceM, int DurationS);
+
+/// <summary>The part of both legs that is still ahead.</summary>
+public sealed record RemainingRoute(int DistanceM, int DurationS);
 
 /// <summary>
 /// Where the courier goes (tracking.routes): two legs - courier to the pickup point, pickup point to the customer - as
@@ -105,4 +110,40 @@ public sealed class Route
         SimTravelledM = Math.Max(travelledM, 0);
         ModifiedAt = now;
     }
+
+    /// <summary>What the courier still has to drive at the shipment's step; nothing once at the customer's door.</summary>
+    public RemainingRoute Remaining(Delivery shipment)
+    {
+        var toPickup =
+            shipment.Status == ShipmentStatus.CourierAssigned
+                ? Left(RouteLeg.ToPickup, ToPickupDistanceM)
+                : 0;
+        var toCustomer = shipment.Status switch
+        {
+            ShipmentStatus.CourierAssigned or ShipmentStatus.ArrivedAtPickup => ToCustomerDistanceM,
+            ShipmentStatus.PickedUp => Left(RouteLeg.ToCustomer, ToCustomerDistanceM),
+            _ => 0,
+        };
+        return new RemainingRoute(
+            toPickup + toCustomer,
+            Seconds(toPickup, ToPickupDistanceM, ToPickupDurationS)
+                + Seconds(toCustomer, ToCustomerDistanceM, ToCustomerDurationS)
+        );
+    }
+
+    /// <summary>When it arrives: what is left from now on, the real time once delivered, never when it failed.</summary>
+    public DateTimeOffset? EtaAt(Delivery shipment, DateTimeOffset now) =>
+        shipment.Status switch
+        {
+            ShipmentStatus.Delivered => shipment.DeliveredAt,
+            ShipmentStatus.Failed => null,
+            _ => now.AddSeconds(Remaining(shipment).DurationS),
+        };
+
+    private int Left(RouteLeg leg, int distanceM) =>
+        Math.Max(distanceM - (SimLeg == leg ? SimTravelledM : 0), 0);
+
+    /// <summary>The router's time for the part of a leg still ahead (left / leg length).</summary>
+    private static int Seconds(int leftM, int legM, int legS) =>
+        legM == 0 ? 0 : (int)Math.Round((decimal)leftM / legM * legS);
 }

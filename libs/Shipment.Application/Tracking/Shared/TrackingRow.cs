@@ -111,35 +111,8 @@ internal static class TrackingRows
             return rows.Select(x =>
                 {
                     var (r, s) = (x.r, x.s);
-                    var leftToPickup =
-                        s.Status == ShipmentStatus.CourierAssigned
-                            ? Math.Max(
-                                r.ToPickupDistanceM
-                                    - (r.SimLeg == RouteLeg.ToPickup ? r.SimTravelledM : 0),
-                                0
-                            )
-                            : 0;
-                    var leftToCustomer = s.Status switch
-                    {
-                        ShipmentStatus.CourierAssigned or ShipmentStatus.ArrivedAtPickup =>
-                            r.ToCustomerDistanceM,
-                        ShipmentStatus.PickedUp => Math.Max(
-                            r.ToCustomerDistanceM
-                                - (r.SimLeg == RouteLeg.ToCustomer ? r.SimTravelledM : 0),
-                            0
-                        ),
-                        _ => 0,
-                    };
-                    var remainingS = s.IsActive
-                        ? Seconds(leftToPickup, r.ToPickupDistanceM, r.ToPickupDurationS)
-                            + Seconds(leftToCustomer, r.ToCustomerDistanceM, r.ToCustomerDurationS)
-                        : 0;
-                    DateTimeOffset? eta = s.Status switch
-                    {
-                        ShipmentStatus.Delivered => s.DeliveredAt,
-                        ShipmentStatus.Failed => null,
-                        _ => now.AddSeconds(remainingS),
-                    };
+                    var remaining = r.Remaining(s);
+                    var eta = r.EtaAt(s, now);
                     return new TrackingRow(
                         r.ShipmentId,
                         s.Code,
@@ -168,16 +141,9 @@ internal static class TrackingRows
                         x.Ping?.Latitude ?? x.Courier?.LastLatitude,
                         x.Ping?.Longitude ?? x.Courier?.LastLongitude,
                         x.Ping?.RecordedAt ?? x.Courier?.LastPositionAt,
-                        s.Status switch
-                        {
-                            ShipmentStatus.CourierAssigned or ShipmentStatus.ArrivedAtPickup =>
-                                NextStop.Pickup,
-                            ShipmentStatus.PickedUp or ShipmentStatus.ArrivedAtCustomer =>
-                                NextStop.Customer,
-                            _ => null,
-                        },
-                        leftToPickup + leftToCustomer,
-                        remainingS,
+                        StopAfter(s.Status),
+                        remaining.DistanceM,
+                        remaining.DurationS,
                         eta,
                         r.PromisedAt,
                         r.ComputedAt,
@@ -191,7 +157,11 @@ internal static class TrackingRows
         }
     }
 
-    /// <summary>The router's time for the part of a leg still ahead (left / leg length).</summary>
-    private static int Seconds(int leftM, int legM, int legS) =>
-        legM == 0 ? 0 : (int)Math.Round((decimal)leftM / legM * legS);
+    private static NextStop? StopAfter(ShipmentStatus status) =>
+        status switch
+        {
+            ShipmentStatus.CourierAssigned or ShipmentStatus.ArrivedAtPickup => NextStop.Pickup,
+            ShipmentStatus.PickedUp or ShipmentStatus.ArrivedAtCustomer => NextStop.Customer,
+            _ => null,
+        };
 }
