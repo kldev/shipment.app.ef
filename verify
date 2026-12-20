@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Proof commands of the specs (docs/specs): ./verify <group> | ./verify all
+# verify.ps1 does the same in PowerShell and reads the line groups=(...) from this file.
 #   domain    the rules without a database (time zone, clearance, fees, payout, tip, steps) (trait verify=domain)
 #   schema    the EF model against the migrations, roles and grants  (trait verify=schema)
 #   platform  sign-in, me, users                                       (trait verify=platform)

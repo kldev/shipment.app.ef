@@ -17,7 +17,8 @@ Blazor and a REST API in one host. It runs locally only, on Docker Compose.
 
 ## Commands
 
-`verify` and `scripts/` are bash: on Windows run them in Git Bash. Tests need Docker.
+Each script is there for bash and for PowerShell: `./start.ps1`, `./verify.ps1`, `./scripts/inspect-code.ps1` take the
+same arguments (`-y`, `-NoBuild` for the switches). Tests need Docker, and the group `browser` needs Chrome.
 
 ```bash
 cp .env.sample .env                         # once

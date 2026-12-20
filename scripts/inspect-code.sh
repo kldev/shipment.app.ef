@@ -24,6 +24,7 @@ trap 'rm -f "$report"' EXIT
 
 # Generated code (EF Core migrations, Lucide icons) and the general-purpose libraries -
 # observability, monitoring, the RabbitMQ management client and e-mails (libs/README.md).
+# inspect-code.ps1 reads the lines excluded="..." from here.
 # They are inspected where they change first; here it would only report the parts Shipment does not use (yet).
 excluded="apps/Shipment.Web/Components/Ui/LucideIcons.g.cs;libs/Shipment.Persistence/Migrations/**"
 excluded+=";libs/Shipment.Observability/**;libs/Shipment.Observability.AspNetCore/**;libs/Shipment.Monitoring/**"

@@ -287,11 +287,13 @@ Kraków: 6 partners, 8 pickup points, 98 products, 12 customers, 10 couriers wit
 ## Tests
 
 ```bash
-./verify <domain|schema|platform|crm|catalog|carriers|compliance|ordering|dispatch|tracking|billing|web|emails|all>
+./verify <domain|schema|platform|crm|catalog|carriers|compliance|ordering|dispatch|tracking|billing|web|browser|search|emails|all>
                                  # one group; needs Docker (PostgreSQL 18 in a container, schema from the migrations)
 dotnet csharpier check .
 ./scripts/inspect-code.sh        # JetBrains InspectCode, 0 findings
 ```
+
+In PowerShell: `./verify.ps1 <group>` and `./scripts/inspect-code.ps1`. The group `browser` needs Chrome installed.
 
 Each context is tested on the real database for success, every validation, 409 (stale version) and 404.
 
