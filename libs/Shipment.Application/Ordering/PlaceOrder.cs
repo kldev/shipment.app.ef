@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Shipment.Application.Common;
 using Shipment.Application.Http;
+using Shipment.Domain.Catalog;
 using Shipment.Domain.Common;
 using Shipment.Domain.Crm;
 using Shipment.Domain.Ordering;
@@ -59,23 +60,8 @@ public static class PlaceOrder
             CancellationToken ct
         )
         {
-            if (command.Id == Guid.Empty)
-                return Error.Validation("Order id is required.");
-            if (command.Lines is not { Count: > 0 })
-                return Error.Validation("Add at least one product.");
-            // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract - a JSON body may carry null
-            if (
-                command.Lines.Any(l =>
-                    l is null
-                    || l.ProductId == Guid.Empty
-                    || l.Quantity is < 1 or > OrderLine.MaxQuantity
-                )
-            )
-                return Error.Validation("Each line needs a product and a quantity from 1 to 99.");
-            if (command.Lines.Select(l => l.ProductId).Distinct().Count() != command.Lines.Count)
-                return Error.Validation("Each product only once - change its quantity instead.");
-            if (!Order.TipPercents.Contains(command.TipPercent))
-                return Error.Validation("The tip is 0, 5 or 10 percent.");
+            if (Validate(command) is { } invalid)
+                return invalid;
 
             await using var db = await factory.CreateDbContextAsync(ct);
             var existing = await db
@@ -83,15 +69,7 @@ public static class PlaceOrder
                 .Include(o => o.Lines)
                 .FirstOrDefaultAsync(o => o.Id == command.Id, ct);
             if (existing is not null)
-                return existing.Same(
-                    command.CustomerId,
-                    command.AddressId,
-                    command.PickupPointId,
-                    command.Lines.Select(l => (l.ProductId, l.Quantity)).ToList(),
-                    command.TipPercent
-                )
-                    ? new PlacedOrder(existing.Code, existing.Version)
-                    : Error.Conflict("This id is already used by another order.");
+                return AnswerAgain(existing, command);
 
             var customer = await db
                 .Customers.AsNoTracking()
@@ -118,21 +96,9 @@ public static class PlaceOrder
             )
                 return Error.Validation("This pickup point takes no orders now.");
 
-            var ids = command.Lines.Select(l => l.ProductId).ToList();
-            var products = await db
-                .Products.AsNoTracking()
-                .Where(p => ids.Contains(p.Id) && p.PartnerId == point.PartnerId)
-                .ToDictionaryAsync(p => p.Id, ct);
-            var missing = command
-                .Lines.Select(l => products.GetValueOrDefault(l.ProductId))
-                .Where(p => p is not { ListedAvailable: true })
-                .Select(p => p?.Name ?? "an unknown product")
-                .Order(StringComparer.Ordinal)
-                .ToList();
-            if (missing.Count > 0)
-                return Error.Validation(
-                    $"Not available from this partner: {string.Join(", ", missing)}."
-                );
+            var products = await LoadProductsAsync(db, command, point.PartnerId, ct);
+            if (products.Error is { } unavailable)
+                return unavailable;
 
             var distance = Distance.Metres(
                 point.Latitude,
@@ -153,45 +119,9 @@ public static class PlaceOrder
             var order = new Order(
                 command.Id,
                 await db.NextOrderCodeAsync(ct),
-                new OrderDropoff(
-                    customer.Id,
-                    customer.DisplayName,
-                    address.Id,
-                    address.Label,
-                    address.AddressLine,
-                    address.City,
-                    address.Postcode,
-                    address.Notes,
-                    address.Latitude,
-                    address.Longitude
-                ),
-                new OrderPickup(
-                    point.PartnerId,
-                    point.Partner.Name,
-                    point.Id,
-                    point.Name,
-                    point.AddressLine,
-                    point.Latitude,
-                    point.Longitude
-                ),
-                command
-                    .Lines.Select(l =>
-                    {
-                        var p = products[l.ProductId];
-                        return (
-                            new OrderProduct(
-                                p.Id,
-                                p.Sku,
-                                p.Name,
-                                p.PriceMinor,
-                                p.WeightG,
-                                p.SizeClass,
-                                p.AgeRestricted
-                            ),
-                            l.Quantity
-                        );
-                    })
-                    .ToList(),
+                DropoffAt(customer, address),
+                PickupFrom(point),
+                command.Lines.Select(l => (Copy(products.Value[l.ProductId]), l.Quantity)).ToList(),
                 distance,
                 fee.Value,
                 command.TipPercent,
@@ -203,5 +133,100 @@ public static class PlaceOrder
                 ? error
                 : new PlacedOrder(order.Code, order.Version);
         }
+
+        private static Error? Validate(Command command)
+        {
+            if (command.Id == Guid.Empty)
+                return Error.Validation("Order id is required.");
+            if (command.Lines is not { Count: > 0 })
+                return Error.Validation("Add at least one product.");
+            // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract - a JSON body may carry null
+            if (
+                command.Lines.Any(l =>
+                    l is null
+                    || l.ProductId == Guid.Empty
+                    || l.Quantity is < 1 or > OrderLine.MaxQuantity
+                )
+            )
+                return Error.Validation("Each line needs a product and a quantity from 1 to 99.");
+            if (command.Lines.Select(l => l.ProductId).Distinct().Count() != command.Lines.Count)
+                return Error.Validation("Each product only once - change its quantity instead.");
+            if (!Order.TipPercents.Contains(command.TipPercent))
+                return Error.Validation("The tip is 0, 5 or 10 percent.");
+            return null;
+        }
+
+        /// <summary>The same id again (ADR 0009): the first answer for the same order, a conflict for another one.</summary>
+        private static Result<PlacedOrder> AnswerAgain(Order existing, Command command) =>
+            existing.Same(
+                command.CustomerId,
+                command.AddressId,
+                command.PickupPointId,
+                command.Lines.Select(l => (l.ProductId, l.Quantity)).ToList(),
+                command.TipPercent
+            )
+                ? new PlacedOrder(existing.Code, existing.Version)
+                : Error.Conflict("This id is already used by another order.");
+
+        /// <summary>The ordered products by id, or a refusal that names the ones the partner does not sell now.</summary>
+        private static async Task<Result<Dictionary<Guid, Product>>> LoadProductsAsync(
+            ShipmentDbContext db,
+            Command command,
+            Guid partnerId,
+            CancellationToken ct
+        )
+        {
+            var ids = command.Lines.Select(l => l.ProductId).ToList();
+            var products = await db
+                .Products.AsNoTracking()
+                .Where(p => ids.Contains(p.Id) && p.PartnerId == partnerId)
+                .ToDictionaryAsync(p => p.Id, ct);
+            var missing = ids.Select(id => products.GetValueOrDefault(id))
+                .Where(p => p is not { ListedAvailable: true })
+                .Select(p => p?.Name ?? "an unknown product")
+                .Order(StringComparer.Ordinal)
+                .ToList();
+            return missing.Count > 0
+                ? Error.Validation(
+                    $"Not available from this partner: {string.Join(", ", missing)}."
+                )
+                : products;
+        }
+
+        private static OrderDropoff DropoffAt(Customer customer, CustomerAddress address) =>
+            new(
+                customer.Id,
+                customer.DisplayName,
+                address.Id,
+                address.Label,
+                address.AddressLine,
+                address.City,
+                address.Postcode,
+                address.Notes,
+                address.Latitude,
+                address.Longitude
+            );
+
+        private static OrderPickup PickupFrom(PickupPoint point) =>
+            new(
+                point.PartnerId,
+                point.Partner.Name,
+                point.Id,
+                point.Name,
+                point.AddressLine,
+                point.Latitude,
+                point.Longitude
+            );
+
+        private static OrderProduct Copy(Product product) =>
+            new(
+                product.Id,
+                product.Sku,
+                product.Name,
+                product.PriceMinor,
+                product.WeightG,
+                product.SizeClass,
+                product.AgeRestricted
+            );
     }
 }
