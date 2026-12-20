@@ -47,6 +47,10 @@ public sealed class Partner : Audited
 
     public PartnerStatus Status { get; private set; }
 
+    /// <summary>What the partner owes the operator for goods of this value, rounded half away from zero.</summary>
+    public long CommissionFor(long goodsMinor) =>
+        (long)Math.Round(goodsMinor * CommissionBps / 10000m, MidpointRounding.AwayFromZero);
+
     public bool Same(string code, string name, PartnerKind kind, int commissionBps) =>
         Code == code && Name == name && Kind == kind && CommissionBps == commissionBps;
 
