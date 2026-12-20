@@ -56,7 +56,7 @@ else
                     var no = line.LineNo;
                     var picked = Picked(no);
                     var missing = picked is { } p ? line.Quantity - p : 0;
-                    <li class="@($"card flex flex-wrap items-center gap-4 p-4 {(picked is null ? "" : missing > 0 ? "border-warning" : "border-success/60")}")">
+                    <li @key="line.LineNo" class="@($"card flex flex-wrap items-center gap-4 p-4 {(picked is null ? "" : missing > 0 ? "border-warning" : "border-success/60")}")">
                         <div class="min-w-0 flex-1">
                             <p class="text-lg font-semibold">
                                 @line.Name

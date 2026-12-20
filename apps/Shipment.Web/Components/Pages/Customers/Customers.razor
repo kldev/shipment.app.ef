@@ -32,7 +32,7 @@ else if (_customers is not null)
             <tbody>
                 @foreach (var customer in Visible)
                 {
-                    <tr class="cursor-pointer" @onclick="@(() => Navigation.NavigateTo($"customers/{customer.Id}"))">
+                    <tr @key="customer.Id" class="cursor-pointer" @onclick="@(() => Navigation.NavigateTo($"customers/{customer.Id}"))">
                         <td>
                             <a href="@($"customers/{customer.Id}")" class="flex items-center gap-3 font-medium hover:underline">
                                 <Avatar Name="@customer.DisplayName" Class="size-8 bg-accent text-xs text-accent-foreground" />

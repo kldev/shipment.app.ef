@@ -77,7 +77,7 @@ else if (_rows.Count > 0)
             <tbody>
                 @foreach (var row in PageRows)
                 {
-                    <tr class="cursor-pointer hover:bg-muted/50" @onclick="@(() => Navigation.NavigateTo($"orders/{row.Id}"))">
+                    <tr @key="row.Id" class="cursor-pointer hover:bg-muted/50" @onclick="@(() => Navigation.NavigateTo($"orders/{row.Id}"))">
                         <td>
                             <a href="@($"orders/{row.Id}")" class="font-mono font-medium hover:underline">@row.Code</a>
                             <p class="text-xs text-muted-foreground">@row.CustomerName</p>

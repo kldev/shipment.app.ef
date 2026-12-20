@@ -39,7 +39,7 @@ else
             <tbody>
                 @foreach (var order in Visible)
                 {
-                    <tr class="cursor-pointer hover:bg-muted/50" @onclick="@(() => Navigation.NavigateTo($"orders/{order.Id}"))">
+                    <tr @key="order.Id" class="cursor-pointer hover:bg-muted/50" @onclick="@(() => Navigation.NavigateTo($"orders/{order.Id}"))">
                         <td><a href="@($"orders/{order.Id}")" class="font-mono font-medium hover:underline">@order.Code</a></td>
                         <td>
                             <p class="font-medium">@order.CustomerName</p>

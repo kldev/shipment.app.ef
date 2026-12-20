@@ -13,6 +13,7 @@ paths:
 - A detail page is composed of cards; each card calls its own context's slice and fails alone.
 - `Program.cs` only lists areas, one line each, in the blocks `builder { }` and `app { }`. The code is in `Startup/`, as
   C# extension blocks.
+- A loop over rows of data has `@key` with the row's id.
 - Styles: edit `Styles/app.css`, never `wwwroot/css/app.css`. The output is built and committed; run `npm install` once
   in `apps/Shipment.Web`, otherwise the build skips Tailwind.
 - Icons: add the Lucide name to `apps/Shipment.Web/tools/generate-icons.py` and run that script with Python 3 (needs

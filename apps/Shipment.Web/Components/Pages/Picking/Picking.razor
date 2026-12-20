@@ -19,7 +19,7 @@
     </button>
     @foreach (var point in Points)
     {
-        <button type="button" class="@($"btn btn-sm {(_point == point.Id ? "btn-secondary" : "btn-ghost")}")" @onclick="() => _point = point.Id">
+        <button @key="point.Id" type="button" class="@($"btn btn-sm {(_point == point.Id ? "btn-secondary" : "btn-ghost")}")" @onclick="() => _point = point.Id">
             @point.Name <span class="text-muted-foreground tabular-nums">@point.Count</span>
         </button>
     }
@@ -33,14 +33,14 @@
 <div class="space-y-6">
     @foreach (var group in Visible.GroupBy(o => (o.PickupPointId, o.PartnerName, o.PickupPointName)))
     {
-        <section>
+        <section @key="group.Key">
             <h2 class="mb-2 flex items-center gap-2 font-semibold">
                 <Icon Name="store" Class="size-4 text-chart-1" /> @group.Key.PartnerName - @group.Key.PickupPointName
             </h2>
             <ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 @foreach (var order in group)
                 {
-                    <li>
+                    <li @key="order.Id">
                         <a href="@($"picking/{order.Id}")" class="card flex items-center gap-4 p-4 transition-colors hover:border-primary/40">
                             <span class="@($"flex size-12 shrink-0 items-center justify-center rounded-lg {(order.Status == OrderStatus.Picking ? "bg-warning/20" : "bg-accent text-accent-foreground")}")">
                                 <Icon Name="@(order.Status == OrderStatus.Picking ? "package-search" : "package")" Class="size-6" />

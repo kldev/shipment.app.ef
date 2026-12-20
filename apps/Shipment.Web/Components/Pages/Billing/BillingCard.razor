@@ -39,7 +39,7 @@
             <ul class="mt-1 space-y-0.5 text-xs">
                 @foreach (var entry in _entries)
                 {
-                    <li class="flex justify-between gap-2">
+                    <li @key="entry.Id" class="flex justify-between gap-2">
                         <span>@entry.Description</span>
                         <span class="tabular-nums whitespace-nowrap">@Money(entry.AmountMinor)</span>
                     </li>

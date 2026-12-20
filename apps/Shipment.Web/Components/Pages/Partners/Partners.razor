@@ -42,7 +42,7 @@ else if (_partners is not null)
             <tbody>
                 @foreach (var partner in _partners.Where(p => _kind is null || p.Kind == _kind))
                 {
-                    <tr class="cursor-pointer" @onclick="@(() => Navigation.NavigateTo($"partners/{partner.Id}"))">
+                    <tr @key="partner.Id" class="cursor-pointer" @onclick="@(() => Navigation.NavigateTo($"partners/{partner.Id}"))">
                         <td>
                             <a href="@($"partners/{partner.Id}")" class="flex items-center gap-3 font-medium hover:underline">
                                 <span class="flex size-8 items-center justify-center rounded-lg bg-accent text-accent-foreground">

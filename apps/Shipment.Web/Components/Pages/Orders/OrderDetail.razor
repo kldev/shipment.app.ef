@@ -57,7 +57,7 @@ else
                     <tbody>
                         @foreach (var line in _lines)
                         {
-                            <tr>
+                            <tr @key="line.LineNo">
                                 <td>
                                     <p class="font-medium">
                                         @line.Name

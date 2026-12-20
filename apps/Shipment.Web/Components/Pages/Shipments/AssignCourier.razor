@@ -16,7 +16,7 @@
             <ul class="max-h-96 space-y-2 overflow-y-auto">
                 @foreach (var courier in _proposals ?? [])
                 {
-                    <li>
+                    <li @key="courier.CourierId">
                         <button type="button"
                                 class="@($"flex w-full items-center gap-3 rounded-lg border border-border px-3 py-2.5 text-left transition-colors hover:bg-muted/60 {(_chosen == courier.CourierId ? "bg-accent text-accent-foreground ring-2 ring-primary/50" : "")}")"
                                 @onclick="() => _chosen = courier.CourierId">

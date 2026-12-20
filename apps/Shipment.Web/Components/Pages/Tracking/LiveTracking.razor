@@ -25,7 +25,7 @@
         }
         @foreach (var shipment in _moving)
         {
-            <a href="@($"shipments/{shipment.ShipmentId}")"
+            <a @key="shipment.ShipmentId" href="@($"shipments/{shipment.ShipmentId}")"
                class="@($"card flex items-center gap-3 p-3 transition-colors hover:border-primary/40 {(_selected == shipment.ShipmentId ? "border-primary" : "")}")"
                @onmouseover="() => _selected = shipment.ShipmentId">
                 <Icon Name="@Labels.VehicleIcon(shipment.VehicleType)" Class="size-5 shrink-0 text-success" />

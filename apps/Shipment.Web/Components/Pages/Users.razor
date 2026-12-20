@@ -20,7 +20,7 @@ else if (_rows is not null)
             <tbody>
                 @foreach (var user in _rows)
                 {
-                    <tr>
+                    <tr @key="user.Id">
                         <td class="font-medium">@user.DisplayName</td>
                         <td class="font-mono text-xs">@user.Username</td>
                         <td>@user.Email</td>

@@ -34,7 +34,7 @@
                 <ul class="max-h-96 divide-y divide-border overflow-y-auto rounded-lg border border-border">
                     @foreach (var customer in Customers)
                     {
-                        <li>
+                        <li @key="customer.Id">
                             <button type="button" class="@Choice(_customer?.Id == customer.Id)" @onclick="() => ChooseCustomerAsync(customer)">
                                 <Avatar Name="@customer.DisplayName" Class="size-8 bg-accent text-xs text-accent-foreground" />
                                 <span class="min-w-0 text-left">
@@ -54,7 +54,7 @@
                 <ul class="grid gap-2 sm:grid-cols-2">
                     @foreach (var address in _addresses)
                     {
-                        <li>
+                        <li @key="address.Id">
                             <button type="button" class="@($"{Choice(_address?.Id == address.Id)} rounded-lg border border-border")" @onclick="() => ChooseAddressAsync(address)">
                                 <Icon Name="map-pin" Class="size-4 shrink-0 text-chart-2" />
                                 <span class="min-w-0 text-left">
@@ -76,7 +76,7 @@
                 <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach (var partner in _partners)
                     {
-                        <li>
+                        <li @key="partner.Id">
                             <button type="button" class="@($"{Choice(_partner?.Id == partner.Id)} rounded-lg border border-border")" @onclick="() => ChoosePartnerAsync(partner)">
                                 <Icon Name="@Labels.PartnerIcon(partner.Kind)" Class="size-4 shrink-0 text-chart-1" />
                                 <span class="min-w-0 text-left">
@@ -95,7 +95,7 @@
                         {
                             var quote = _quotes.GetValueOrDefault(point.Id);
                             var open = point.IsOpenNow && quote?.Deliverable == true;
-                            <li>
+                            <li @key="point.Id">
                                 <button type="button" disabled="@(!open)" class="@($"{Choice(_point?.Id == point.Id)} rounded-lg border border-border disabled:opacity-50")"
                                         @onclick="() => ChoosePoint(point)">
                                     <Icon Name="store" Class="size-4 shrink-0 text-chart-1" />
@@ -131,7 +131,7 @@
                     @foreach (var product in Products)
                     {
                         var quantity = _quantities.GetValueOrDefault(product.Id);
-                        <li class="flex items-center gap-3 px-3 py-2">
+                        <li @key="product.Id" class="flex items-center gap-3 px-3 py-2">
                             <span class="min-w-0 flex-1">
                                 <span class="block font-medium">
                                     @product.Name
@@ -171,7 +171,7 @@
                             <tbody>
                                 @foreach (var (product, quantity) in Chosen)
                                 {
-                                    <tr>
+                                    <tr @key="product.Id">
                                         <td>@quantity × @product.Name</td>
                                         <td class="text-right tabular-nums">@Labels.Money(product.PriceMinor * quantity, product.Currency)</td>
                                     </tr>

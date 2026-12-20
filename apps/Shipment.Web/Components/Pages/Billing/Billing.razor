@@ -42,7 +42,7 @@
             <tbody>
                 @foreach (var partner in _partners)
                 {
-                    <tr>
+                    <tr @key="partner.PartnerId">
                         <td>
                             <a href="@($"partners/{partner.PartnerId}")" class="font-medium hover:underline">@partner.PartnerName</a>
                             <p class="text-xs text-muted-foreground">@Labels.Percent(partner.CommissionBps)</p>
@@ -67,7 +67,7 @@
             <tbody>
                 @foreach (var courier in _couriers)
                 {
-                    <tr>
+                    <tr @key="courier.CourierId">
                         <td>
                             <p class="flex items-center gap-1.5 font-medium"><Icon Name="@Labels.VehicleIcon(courier.VehicleType)" /> @courier.DisplayName</p>
                             <p class="text-xs text-muted-foreground">@Money(courier.BaseMinor) + @Money(courier.PerKmMinor) / km</p>
@@ -94,7 +94,7 @@
         <tbody>
             @foreach (var day in _days)
             {
-                <tr>
+                <tr @key="day.Day">
                     <td>@Labels.Date(day.Day)</td>
                     <td class="text-right tabular-nums">@day.Orders</td>
                     <td class="text-right tabular-nums">@Money(day.ChargedMinor)</td>

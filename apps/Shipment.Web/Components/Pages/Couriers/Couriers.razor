@@ -28,7 +28,7 @@
     <span class="mx-2 h-5 w-px bg-border"></span>
     @foreach (var type in _vehicleTypes)
     {
-        <button type="button" class="@($"btn btn-sm {(_vehicle == type.Code ? "btn-secondary" : "btn-ghost")}")"
+        <button @key="type.Code" type="button" class="@($"btn btn-sm {(_vehicle == type.Code ? "btn-secondary" : "btn-ghost")}")"
                 @onclick="() => _vehicle = _vehicle == type.Code ? null : type.Code">
             <Icon Name="@Labels.VehicleIcon(type.Code)" /> @type.Name
         </button>
@@ -45,7 +45,7 @@
                 @foreach (var courier in Visible)
                 {
                     var clearance = _clearance.GetValueOrDefault(courier.Id);
-                    <tr>
+                    <tr @key="courier.Id">
                         <td>
                             <p class="font-medium">@courier.DisplayName</p>
                             <p class="text-xs text-muted-foreground">@courier.Phone</p>

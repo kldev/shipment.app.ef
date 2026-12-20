@@ -35,7 +35,7 @@ else
             <tbody>
                 @foreach (var shipment in Visible)
                 {
-                    <tr>
+                    <tr @key="shipment.Id">
                         <td>
                             <a href="@($"shipments/{shipment.Id}")" class="font-mono font-medium hover:underline">@shipment.Code</a>
                             <p class="font-mono text-xs text-muted-foreground">@shipment.OrderCode</p>

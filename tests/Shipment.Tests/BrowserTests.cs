@@ -112,6 +112,27 @@ public sealed class BrowserTests(ApiFixture api) : IAsyncLifetime
         await Expect(page.Locator("tbody a").First).ToBeVisibleAsync();
     }
 
+    [Fact]
+    public async Task Listing_a_product_does_not_tick_the_next_one()
+    {
+        var shop = await GapShop.CreateAsync(api);
+        await shop.ProductAsync("FIRST", 1000);
+        await shop.ProductAsync("SECOND", 1000);
+        await api.ExecuteAsync(
+            $"UPDATE catalog.products SET listed_available = false WHERE partner_id = '{shop.PartnerId}'"
+        );
+        var page = await _browser.OpenAsync($"/partners/{shop.PartnerId}");
+        await page.GetByLabel("Hidden only").CheckAsync();
+        var rows = page.Locator("tbody tr");
+        await Expect(rows).ToHaveCountAsync(2);
+
+        await rows.First.GetByRole(AriaRole.Checkbox).ClickAsync();
+
+        await Expect(rows).ToHaveCountAsync(1);
+        await Expect(rows.First).ToContainTextAsync("hidden");
+        await Expect(rows.First.GetByRole(AriaRole.Checkbox)).Not.ToBeCheckedAsync();
+    }
+
     private static async Task ChooseCustomerAsync(ILocator dialog, string email)
     {
         await dialog.ButtonAsync(email);
