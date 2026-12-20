@@ -12,6 +12,8 @@ understand or change the product.
 | [005 Tracking](005-tracking.md) | tracking | done | `./verify tracking` |
 | [006 Billing and tips](006-billing.md) | billing | done | `./verify billing` |
 | [007 E-mails to customers](007-customer-emails.md) | notifications | rejected | - |
+| [008 Dashboard of what waits](008-dashboard.md) | all, on the page | draft | - |
+| [009 Search from the top bar](009-search.md) | all, on the page | draft | - |
 
 ## How the documents share the work
 

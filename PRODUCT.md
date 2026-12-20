@@ -54,4 +54,5 @@ Under them, without a spec of their own:
 - `docker-compose.yml` with everything it needs, and tests on PostgreSQL 18 (`./verify`);
 - the demo data of Kraków: 6 partners, 8 pickup points, 98 products, 12 customers, 10 couriers with documents.
 
-Not built: [007 e-mails to customers](docs/specs/007-customer-emails.md), rejected on 2026-12-18. No next spec is planned.
+Not built: [007 e-mails to customers](docs/specs/007-customer-emails.md), rejected on 2026-12-18. Drafts waiting for
+the author: [008 dashboard](docs/specs/008-dashboard.md) and [009 search](docs/specs/009-search.md).
