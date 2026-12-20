@@ -43,6 +43,8 @@ public static class SearchCouriers
             if (SearchTerm.Parse(text) is not { } term)
                 return [];
             var pattern = term.Pattern;
+            // Plates are stored without spaces.
+            var plate = pattern.Replace(" ", "");
             await using var db = await factory.CreateDbContextAsync(ct);
             var digits = term.Digits;
             return await db
@@ -53,7 +55,7 @@ public static class SearchCouriers
                         SearchTerm.Escape
                     )
                     || c.VehiclePlate != null
-                        && EF.Functions.ILike(c.VehiclePlate, pattern, SearchTerm.Escape)
+                        && EF.Functions.ILike(c.VehiclePlate, plate, SearchTerm.Escape)
                     || digits != null
                         && c.Phone.Replace(" ", "")
                             .Replace("-", "")

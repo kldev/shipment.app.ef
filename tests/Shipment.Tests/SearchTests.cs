@@ -87,9 +87,9 @@ public sealed class SearchTests(ApiFixture api)
     {
         var admin = await api.AsAsync(ApiFixture.Admin);
         var id = Guid.CreateVersion7();
-        await admin.PostAsync(ApiRoutes.Couriers, CarriersTests.Courier(id, "car", "KR 1234"));
+        await admin.PostAsync(ApiRoutes.Couriers, CarriersTests.Courier(id, "car", "KSW 77X"));
         await api.ExecuteAsync(
-            $"UPDATE carriers.couriers SET display_name = 'Świętosława Kret', phone = '+48 799 123 987', vehicle_plate = 'KSW 77X' WHERE id = '{id}'"
+            $"UPDATE carriers.couriers SET display_name = 'Świętosława Kret', phone = '+48 799 123 987' WHERE id = '{id}'"
         );
 
         foreach (var text in new[] { "swietoslawa", "799 123987", "ksw 77" })
