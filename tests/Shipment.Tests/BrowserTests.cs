@@ -323,6 +323,28 @@ public sealed class BrowserTests(ApiFixture api) : IAsyncLifetime
         await Expect(page.Locator(loaded).First).ToBeVisibleAsync();
     }
 
+    [Theory]
+    [InlineData("customers")]
+    [InlineData("partners")]
+    public async Task The_map_of_a_form_leaves_its_buttons_alone(string list)
+    {
+        var shop = await GapShop.CreateAsync(api);
+        var id = list == "customers" ? shop.CustomerId : shop.PartnerId;
+        var page = await _browser.OpenAsync($"/{list}/{id}");
+        await page.ButtonAsync("Add");
+        var dialog = page.GetByRole(AriaRole.Dialog);
+        await Expect(dialog.Locator(".leaflet-container")).ToBeVisibleAsync();
+
+        var map = (await dialog.Locator(".leaflet-container").BoundingBoxAsync())!;
+        var save = (
+            await dialog.GetByRole(AriaRole.Button, new() { Name = "Save" }).BoundingBoxAsync()
+        )!;
+        Assert.True(
+            map.Y + map.Height <= save.Y,
+            $"The map ends {map.Y + map.Height - save.Y} px too low."
+        );
+    }
+
     private static async Task ChooseCustomerAsync(ILocator dialog, string email)
     {
         await dialog.ButtonAsync(email);

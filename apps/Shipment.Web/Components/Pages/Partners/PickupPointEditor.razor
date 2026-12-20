@@ -53,9 +53,9 @@
                 </label>
             }
         </div>
-        <div class="space-y-2">
+        <div class="flex flex-col gap-2">
             <p class="text-sm text-muted-foreground">Click the map where the courier picks orders up.</p>
-            <Map Class="h-80 lg:h-full lg:min-h-96" Label="Pick the pickup point" Picking="true"
+            <Map Class="h-80 lg:h-auto lg:min-h-96 lg:flex-1" Label="Pick the pickup point" Picking="true"
                  PickedLatitude="_latitude" PickedLongitude="_longitude" OnPick="Pick" />
         </div>
         <div class="flex justify-end gap-2 lg:col-span-2">
