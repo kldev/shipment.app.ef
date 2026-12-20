@@ -18,16 +18,14 @@ Out of scope: accounts for couriers; the admin acts for them (ADR 0006).
 
 ## Acceptance criteria
 
-- [x] A car or a van needs a plate, a bike has none - `./verify carriers` (`CarriersTests`, `CarriersGapTests`)
-- [x] A busy courier can neither end the shift nor change the vehicle - `./verify carriers` (`CarriersTests`,
-      `CarriersGapTests`)
+- [x] A car or a van needs a plate, a bike has none - `./verify carriers` (`CourierTests`)
+- [x] A busy courier can neither end the shift nor change the vehicle - `./verify carriers` (`ShiftTests`)
 - [x] A bike courier is cleared with a verified ID; a car or van courier also needs a driving licence and vehicle
-      insurance - `./verify compliance` (`ComplianceTests`), `./verify domain` (`ClearanceRulesTests`)
-- [x] A document valid until today still counts; an expired one blocks and the reason says which -
-      `./verify compliance` (`ComplianceGapTests`)
-- [x] A courier who is not cleared may start a shift but cannot be assigned - `./verify compliance`
-      (`ComplianceGapTests`)
-- [x] The age check names the restricted products - `./verify compliance` (`ComplianceTests`)
+      insurance - `./verify compliance` (`ClearanceTests`), `./verify domain` (`ClearanceRulesTests`)
+- [x] A document valid until today still counts; an expired one blocks and the reason says which - `./verify compliance`
+      (`ClearanceTests`)
+- [x] A courier who is not cleared may start a shift but cannot be assigned - `./verify compliance` (`ClearanceTests`)
+- [x] The age check names the restricted products - `./verify compliance` (`AgeCheckTests`)
 
 ## Surface
 

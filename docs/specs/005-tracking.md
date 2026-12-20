@@ -19,11 +19,12 @@ Out of scope: positions from a courier's phone; a tracking page for customers.
 ## Acceptance criteria
 
 - [x] A route is stored once per courier, and the ETA follows the courier's position - `./verify tracking`
-      (`TrackingTests`)
-- [x] Another courier replaces the route, and the simulator starts over - `./verify tracking` (`TrackingTests`)
-- [x] A simulated step moves along the line and stops at its end - `./verify tracking` (`TrackingTests`)
+      (`LiveTrackingTests`)
+- [x] Another courier replaces the route, and the simulator starts over - `./verify tracking` (`LiveTrackingTests`)
+- [x] A simulated step moves along the line and stops at its end - `./verify tracking` (`GeoLineTests`,
+      `LiveTrackingTests`)
 - [x] When more shipments have ended than one list returns, then those on their way are still all shown -
-      `./verify tracking` (`TrackingTests`)
+      `./verify tracking` (`LiveTrackingTests`)
 - [x] Pages never call OSRM, only the runner does - by design: the client is in `apps/Shipment.Runner/Tracking/`
 
 ## Surface

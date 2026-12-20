@@ -29,13 +29,13 @@ Out of scope: charts, history, sums of money (Billing has them), settings per us
 ## Acceptance criteria
 
 - [x] When an order is placed, then the number of orders to pack grows by one without a reload, and the card's link
-      opens Picking - `./verify browser` (`BrowserTests`)
+      opens Picking - `./verify browser` (`DashboardTests`)
 - [x] When a shipment has no courier, then it is counted as waiting until one is assigned - `./verify browser`
-      (`BrowserTests`)
+      (`DashboardTests`)
 - [x] When a shipment will arrive after the promised time, then it is listed as late - `./verify browser`
-      (`BrowserTests`)
-- [x] When nothing waits, then the card says so instead of showing zero - `./verify browser` (`BrowserTests`)
-- [x] When one context cannot be read, then only its card says so - `./verify browser` (`BrowserTests`)
+      (`DashboardTests`)
+- [x] When nothing waits, then the card says so instead of showing zero - `./verify browser` (`DashboardTests`)
+- [x] When one context cannot be read, then only its card says so - `./verify browser` (`DashboardTests`)
 
 ## Surface
 

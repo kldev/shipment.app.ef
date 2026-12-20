@@ -20,17 +20,17 @@ Out of scope: a storefront for customers; one order from several partners.
 ## Acceptance criteria
 
 - [x] An order copies prices and the address, and its fee is that of its distance; the same id places it once -
-      `./verify ordering` (`OrderingTests`)
+      `./verify ordering` (`PlaceOrderTests`)
 - [x] The wizard shows the fee of the chosen customer's address, also when the customer is changed on the way -
-      `./verify browser` (`BrowserTests`)
+      `./verify browser` (`OrderWizardTests`)
 - [x] A paused partner takes no orders, and every other broken rule is refused with its message - `./verify ordering`
-      (`OrderingTests`, `OrderingGapTests`)
-- [x] Picking needs a decision on every line, within its quantity - `./verify ordering` (`OrderingGapTests`)
+      (`PlaceOrderTests`)
+- [x] Picking needs a decision on every line, within its quantity - `./verify ordering` (`PickingTests`)
 - [x] With a missing line the order charges only what was packed and says what is missing - `./verify ordering`
-      (`OrderingTests`)
+      (`PickingTests`)
 - [x] When nothing is on the shelf the order is cancelled; a ready order can be neither cancelled nor picked again -
-      `./verify ordering` (`OrderingTests`, `OrderingGapTests`)
-- [x] The history shows who packed and what was missing - `./verify ordering` (`OrderingTests`)
+      `./verify ordering` (`PickingTests`, `CancelOrderTests`)
+- [x] The history shows who packed and what was missing - `./verify ordering` (`PickingHistoryTests`)
 
 ## Surface
 

@@ -32,15 +32,15 @@ Out of scope: products, words in another order than typed, a page of all results
 ## Acceptance criteria
 
 - [x] When the code of an order or a shipment is typed, then it is the first result, and Enter opens it, also from the
-      page of another order - `./verify browser` (`BrowserTests`), `./verify search` (`SearchTests`)
+      page of another order - `./verify browser` (`SearchBarTests`), `./verify search` (`SearchTests`)
 - [x] When a part of a customer's name, e-mail or phone is typed, then the customer, their orders and their shipments
       are found, also without diacritics - `./verify search` (`SearchTests`)
 - [x] When a courier's name, phone or plate, or a partner's name or code is typed, then they are found -
       `./verify search` (`SearchTests`)
 - [x] When the text changes while results are being read, then the results of the older text are never shown -
-      `./verify browser` (`BrowserTests`)
-- [x] When nothing matches, then the list says so - `./verify browser` (`BrowserTests`)
-- [x] When one context cannot be read, then the others still answer - `./verify browser` (`BrowserTests`)
+      `./verify browser` (`SearchBarTests`)
+- [x] When nothing matches, then the list says so - `./verify browser` (`SearchBarTests`)
+- [x] When one context cannot be read, then the others still answer - `./verify browser` (`SearchBarTests`)
 - [x] When the text is shorter than two characters or only a wildcard (`%`, `_`), then nothing is found -
       `./verify search` (`SearchTests`)
 

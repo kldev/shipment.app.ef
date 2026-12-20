@@ -30,7 +30,7 @@ dotnet run --project apps/Shipment.Web      # host; needs postgres and rabbitmq 
 dotnet run --project apps/Shipment.Runner   # runner; the same
 
 ./verify <group>                            # domain, schema, web, emails or a module; no argument lists them
-dotnet test --project tests/Shipment.Tests -- --filter-class Shipment.Tests.<Class>
+dotnet test --project tests/Shipment.Tests -- --filter-class Shipment.Tests.<Folder>.<Class>
 dotnet csharpier format .
 ```
 

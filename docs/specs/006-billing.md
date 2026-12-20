@@ -22,15 +22,15 @@ Out of scope: a payment provider, invoices.
 
 ## Acceptance criteria
 
-- [x] A partial pick captures the packed goods and the fee and refunds exactly the missing quantity -
-      `./verify billing` (`BillingTests`, `BillingGapTests`)
-- [x] A cancelled or failed order is refunded in full, once, tip included - `./verify billing` (`BillingTests`,
-      `BillingGapTests`)
-- [x] The commission is taken on the goods only, the payout goes by vehicle and distance, and both round half away
-      from zero - `./verify billing` (`BillingTests`, `BillingGapTests`)
-- [x] The whole tip goes to the courier - `./verify billing` (`BillingTests`)
-- [x] An event delivered twice, or two at once, books once - `./verify billing` (`BillingGapTests`)
-- [x] No entry can be changed or deleted, the database refuses it - `./verify billing` (`BillingTests`),
+- [x] A partial pick captures the packed goods and the fee and refunds exactly the missing quantity - `./verify billing`
+      (`OrderPaymentTests`)
+- [x] A cancelled or failed order is refunded in full, once, tip included - `./verify billing` (`OrderPaymentTests`)
+- [x] The commission is taken on the goods only, the payout goes by vehicle and distance, and both round half away from
+      zero - `./verify billing` (`DeliverySettlementTests`)
+- [x] The whole tip goes to the courier - `./verify billing` (`DeliverySettlementTests`)
+- [x] An event delivered twice, or two at once, books once - `./verify billing` (`OrderPaymentTests`,
+      `DeliverySettlementTests`)
+- [x] No entry can be changed or deleted, the database refuses it - `./verify billing` (`DeliverySettlementTests`),
       `./verify schema` (`SchemaTests`)
 
 ## Surface

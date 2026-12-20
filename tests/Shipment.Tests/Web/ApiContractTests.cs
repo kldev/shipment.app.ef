@@ -3,6 +3,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Shipment.Application.Http;
+using Shipment.Tests.Support;
 
 namespace Shipment.Tests.Web;
 

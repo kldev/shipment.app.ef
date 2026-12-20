@@ -19,15 +19,14 @@ Out of scope: automatic assignment; several orders per courier.
 ## Acceptance criteria
 
 - [x] One order gets one shipment, also when `order-picked` is delivered twice at once - `./verify dispatch`
-      (`DispatchTests`, `DispatchGapTests`)
+      (`CreateShipmentTests`)
 - [x] Only an available, cleared courier on a big enough vehicle is proposed or accepted - `./verify dispatch`
-      (`DispatchTests`, `DispatchGapTests`)
-- [x] Two assignments of one courier at once: one wins - `./verify dispatch` (`DispatchGapTests`)
+      (`AssignCourierTests`)
+- [x] Two assignments of one courier at once: one wins - `./verify dispatch` (`AssignCourierTests`)
 - [x] Steps go in order, one at a time; an 18+ order is delivered only with the ID check - `./verify dispatch`
-      (`DispatchTests`)
-- [x] Unassigning works only before pickup and frees the courier - `./verify dispatch` (`DispatchTests`,
-      `DispatchGapTests`)
-- [x] The order follows its shipment to delivered or failed - `./verify dispatch` (`DispatchTests`)
+      (`DeliveryTests`)
+- [x] Unassigning works only before pickup and frees the courier - `./verify dispatch` (`AssignCourierTests`)
+- [x] The order follows its shipment to delivered or failed - `./verify dispatch` (`DeliveryTests`)
 
 ## Surface
 

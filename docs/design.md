@@ -12,7 +12,8 @@ libs/Shipment.Domain/       entities and rules per bounded context, Result/Error
 libs/Shipment.Persistence/  ShipmentDbContext, configurations, Migrations/, save helpers
 libs/Shipment.Application/  vertical slices: <Context>/<VerbNoun>.cs = input, endpoint and handler
 libs/                       Geo, Messaging.Contracts, Observability(.AspNetCore), Emails
-tests/Shipment.Tests/       HTTP and handler tests of the host on a real database (groups: ./verify <group>)
+tests/Shipment.Tests/       HTTP and handler tests of the host on a real database (groups: ./verify <group>), a folder
+                            per context; Scenarios/ lead to a state, Support/ is the host, its database and calls
 docker-compose.yml          PostgreSQL, RabbitMQ, migrator (one-shot), web, runner (ADR 0003)
 docs/                       specs, domain, design, ADRs, screens
 ```

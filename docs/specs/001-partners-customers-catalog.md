@@ -19,16 +19,17 @@ Out of scope: stock levels. The catalog says what is listed; what is missing com
 
 ## Acceptance criteria
 
-- [x] A partner, pickup point, customer, address or product sent twice with the same id is created once -
-      `./verify crm` (`CrmTests`, `CrmGapTests`, `ReviewRegressionTests`), `./verify catalog` (`CatalogTests`)
-- [x] An edit with a stale row version is a 409, also when two edits arrive at once - `./verify crm` (`CrmGapTests`)
-- [x] Codes and e-mails stay unique regardless of case - `./verify crm` (`CrmGapTests`)
+- [x] A partner, pickup point, customer, address or product sent twice with the same id is created once - `./verify crm`
+      (`PartnerTests`, `PickupPointTests`, `CustomerTests`, `CustomerAddressTests`), `./verify catalog` (`ProductTests`)
+- [x] An edit with a stale row version is a 409, also when two edits arrive at once - `./verify crm` (`PartnerTests`,
+      `PickupPointTests`, `CustomerTests`, `CustomerAddressTests`)
+- [x] Codes and e-mails stay unique regardless of case - `./verify crm` (`PartnerTests`, `CustomerTests`)
 - [x] A customer with addresses has exactly one default, also when two are added at once - `./verify crm`
-      (`CrmGapTests`)
+      (`CustomerAddressTests`)
 - [x] A SKU is unique within its partner, and hiding a product takes it off the listing - `./verify catalog`
-      (`CatalogTests`)
-- [x] Every broken rule is refused with its own message - `./verify crm` (`CrmTests`), `./verify catalog`
-      (`CatalogTests`)
+      (`ProductTests`)
+- [x] Every broken rule is refused with its own message - `./verify crm` (`PartnerTests`, `PickupPointTests`,
+      `CustomerTests`, `CustomerAddressTests`), `./verify catalog` (`ProductTests`)
 
 ## Surface
 

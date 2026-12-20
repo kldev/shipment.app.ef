@@ -67,7 +67,7 @@ public sealed class CourierShiftTests
             Guid.CreateVersion7(),
             new CourierData("Kuba Rider", "+48 700 100 200", "kuba@couriers.example", "bike", null)
         );
-        // (A van without a plate is the service's validation - CarriersGapTests.)
+        // (A van without a plate is the service's validation - CourierTests.)
         // The same values: no change.
         var same = courier.Update(
             new CourierData("Kuba Rider", "+48 700 100 200", "kuba@couriers.example", "bike", null)
