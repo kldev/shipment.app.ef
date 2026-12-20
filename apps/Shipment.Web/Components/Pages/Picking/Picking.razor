@@ -37,7 +37,7 @@
             <h2 class="mb-2 flex items-center gap-2 font-semibold">
                 <Icon Name="store" Class="size-4 text-chart-1" /> @group.Key.PartnerName - @group.Key.PickupPointName
             </h2>
-            <ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 @foreach (var order in group)
                 {
                     <li @key="order.Id">

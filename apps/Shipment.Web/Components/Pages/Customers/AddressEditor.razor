@@ -4,7 +4,7 @@
 @inject Attempt Attempt
 
 <Modal Title="@(Address is null ? "New address" : "Edit address")" Wide="true" OnClose="OnClose">
-    <form class="grid gap-5 lg:grid-cols-2" @onsubmit="SaveAsync" @onsubmit:preventDefault="true">
+    <form class="grid grid-cols-1 gap-5 lg:grid-cols-2" @onsubmit="SaveAsync" @onsubmit:preventDefault="true">
         <div class="space-y-4">
             <ErrorAlert Message="@_error" />
             <div class="space-y-2">

@@ -6,7 +6,7 @@
 <Modal Title="@(Product is null ? "New product" : "Edit product")" OnClose="OnClose">
     <form class="space-y-4" @onsubmit="SaveAsync" @onsubmit:preventDefault="true">
         <ErrorAlert Message="@_error" />
-        <div class="grid gap-4 sm:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div class="space-y-2 sm:col-span-2">
                 <label class="label" for="product-name">Name</label>
                 <input id="product-name" class="input" @bind="_name" required maxlength="200" />
@@ -16,7 +16,7 @@
                 <input id="product-sku" class="input font-mono uppercase" @bind="_sku" required maxlength="40" />
             </div>
         </div>
-        <div class="grid gap-4 sm:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div class="space-y-2">
                 <label class="label" for="product-category">Category</label>
                 <input id="product-category" class="input" @bind="_category" list="product-categories" required maxlength="40" placeholder="fruit_veg" />

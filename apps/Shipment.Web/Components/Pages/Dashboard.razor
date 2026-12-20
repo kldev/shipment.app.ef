@@ -10,7 +10,7 @@
 
 @* The domain at a glance (docs/domain.md): one shipment, the bounded contexts around it, and its lifecycle. Static
    until the modules exist - each card then shows its own numbers. *@
-<div class="grid gap-4 lg:grid-cols-3">
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
     @foreach (var item in NavItems.Groups.SelectMany(g => g.Items).Where(i => i.Context is not null and not "platform"))
     {
         <a href="@item.Path" class="card group flex gap-4 p-5 transition-colors hover:border-primary/40">

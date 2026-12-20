@@ -39,7 +39,7 @@
 
 @if (_loaded && _rows.Count > 0)
 {
-    <div class="mb-4 grid gap-3 sm:grid-cols-3">
+    <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div class="card p-4">
             <p class="text-xs text-muted-foreground">Orders packed</p>
             <p class="text-2xl font-semibold tabular-nums">@_rows.Count@(_hasMore ? "+" : "")</p>

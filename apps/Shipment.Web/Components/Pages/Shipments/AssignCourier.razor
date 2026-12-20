@@ -6,7 +6,7 @@
 
 <Modal Title="@($"Assign {Shipment.Code}")" Description="@Description" Wide="true" OnClose="OnClose">
     <ErrorAlert Message="@_error" />
-    <div class="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div>
             @if (_proposals is { Count: 0 })
             {

@@ -71,7 +71,7 @@ else
 
     <ErrorAlert Message="@_actionError" />
 
-    <section class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <section class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Card Title="Origin" Icon="store" Error="@_pointError">
             <p class="font-medium">@_shipment.PartnerName - @(_point?.Name ?? _shipment.PickupPointName)</p>
             <p class="text-muted-foreground">@(_point?.AddressLine ?? _shipment.PickupAddressLine)@(_point is null ? "" : $", {_point.Postcode} {_point.City}")</p>

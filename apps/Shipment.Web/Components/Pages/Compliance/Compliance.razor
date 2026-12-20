@@ -11,7 +11,7 @@
 
 <ErrorAlert Message="@_error" />
 
-<div class="mb-5 grid gap-4 sm:grid-cols-3">
+<div class="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
     <div class="card p-4">
         <p class="field-label">Cleared</p>
         <p class="mt-1 text-2xl font-semibold text-success tabular-nums">@_rows.Count(r => r.Cleared)</p>
@@ -32,7 +32,7 @@
         var documents = _documents.Where(d => d.CourierId == row.CourierId).OrderBy(d => d.Kind).ToList();
         <div @key="row.CourierId" class="card p-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center gap-3">
+                <div class="flex min-w-0 flex-wrap items-center gap-3">
                     <span class="flex size-9 items-center justify-center rounded-lg bg-accent text-accent-foreground">
                         <Icon Name="@Labels.VehicleIcon(row.VehicleType)" />
                     </span>
@@ -59,29 +59,32 @@
             </div>
             @if (documents.Count > 0)
             {
-                <table class="table mt-3 table-fixed">
-                    <colgroup><col class="w-[30%]" /><col class="w-[20%]" /><col class="w-[18%]" /><col class="w-[16%]" /><col class="w-[16%]" /></colgroup>
-                    <tbody>
-                        @foreach (var document in documents)
-                        {
-                            <tr @key="document.Id">
-                                <td>@Labels.DocumentKind(document.Kind)</td>
-                                <td class="font-mono text-xs">@document.Number</td>
-                                <td>@Labels.Date(document.ValidUntil)</td>
-                                <td><DocumentState State="@document.State" DaysLeft="document.DaysLeft" /></td>
-                                <td class="text-right whitespace-nowrap">
-                                    @if (document.VerifiedAt is null)
-                                    {
-                                        <button type="button" class="btn btn-outline btn-sm" @onclick="() => VerifyAsync(document)">
-                                            <Icon Name="badge-check" /> Verify
-                                        </button>
-                                    }
-                                    <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Open(row, document)">Renew</button>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
+                @* Fixed columns line up from card to card; under 48rem the table scrolls inside its card. *@
+                <div class="mt-3 overflow-x-auto">
+                    <table class="table min-w-3xl table-fixed">
+                        <colgroup><col class="w-[24%]" /><col class="w-[16%]" /><col class="w-[16%]" /><col class="w-[19%]" /><col class="w-[25%]" /></colgroup>
+                        <tbody>
+                            @foreach (var document in documents)
+                            {
+                                <tr @key="document.Id">
+                                    <td>@Labels.DocumentKind(document.Kind)</td>
+                                    <td class="font-mono text-xs">@document.Number</td>
+                                    <td>@Labels.Date(document.ValidUntil)</td>
+                                    <td><DocumentState State="@document.State" DaysLeft="document.DaysLeft" /></td>
+                                    <td class="text-right whitespace-nowrap">
+                                        @if (document.VerifiedAt is null)
+                                        {
+                                            <button type="button" class="btn btn-outline btn-sm" @onclick="() => VerifyAsync(document)">
+                                                <Icon Name="badge-check" /> Verify
+                                            </button>
+                                        }
+                                        <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Open(row, document)">Renew</button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
             }
         </div>
     }

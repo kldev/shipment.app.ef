@@ -217,6 +217,55 @@ public sealed class BrowserTests(ApiFixture api) : IAsyncLifetime
             .ToBeFocusedAsync();
     }
 
+    [Theory]
+    [InlineData(390)]
+    [InlineData(768)]
+    [InlineData(1024)]
+    public async Task No_page_is_wider_than_a_phone_or_a_tablet(int width)
+    {
+        var shop = await GapShop.CreateAsync(api);
+        var product = await shop.ProductAsync("NARROW", 1000);
+        var order = Guid.CreateVersion7();
+        await shop.Admin.PostAsync(ApiRoutes.Orders, shop.OrderBody(order, 5, (product, 2)));
+        var placed = await shop.Admin.GetObjectAsync(ApiRoutes.Order.With(order));
+        await shop.Admin.PostAsync(
+            ApiRoutes.OrderPickingStart.With(order),
+            new { rowVersion = placed.RowVersion() }
+        );
+        var page = await _browser.OpenAsync("/dashboard");
+        await page.SetViewportSizeAsync(width, 900);
+
+        var wider = new List<string>();
+        foreach (
+            var (path, loaded) in new[]
+            {
+                ("/dashboard", "main .leaflet-container"),
+                ("/orders", "tbody a"),
+                ($"/orders/{order}", "tfoot"),
+                ("/picking", "main li a"),
+                ($"/picking/{order}", "main li button"),
+                ("/shipments", "main table, main .border-dashed"),
+                ("/couriers", "tbody button"),
+                ("/compliance", "tbody button"),
+                ("/partners", "tbody a"),
+                ($"/partners/{shop.PartnerId}", "tbody button"),
+                ("/customers", "tbody a"),
+                ("/billing", "tbody td"),
+                ("/users", "tbody td"),
+            }
+        )
+        {
+            await page.GotoAsync(path);
+            await Expect(page.Locator(loaded).First).ToBeVisibleAsync();
+            var extra = await page.EvaluateAsync<int>(
+                "() => document.documentElement.scrollWidth - window.innerWidth"
+            );
+            if (extra > 0)
+                wider.Add($"{path} by {extra} px");
+        }
+        Assert.Empty(wider);
+    }
+
     private static async Task ChooseCustomerAsync(ILocator dialog, string email)
     {
         await dialog.ButtonAsync(email);

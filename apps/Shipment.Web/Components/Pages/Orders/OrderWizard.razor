@@ -51,7 +51,7 @@
                 {
                     <p class="text-sm text-muted-foreground">This customer has no delivery address - add one on the customer's page.</p>
                 }
-                <ul class="grid gap-2 sm:grid-cols-2">
+                <ul class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     @foreach (var address in _addresses)
                     {
                         <li @key="address.Id">
@@ -73,7 +73,7 @@
                 </ul>
                 break;
             case 2:
-                <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                <ul class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach (var partner in _partners)
                     {
                         <li @key="partner.Id">
@@ -89,7 +89,7 @@
                 </ul>
                 break;
             case 3:
-                <div class="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
                     <ul class="space-y-2">
                         @foreach (var point in _points)
                         {
@@ -155,7 +155,7 @@
                 </ul>
                 break;
             default:
-                <div class="grid gap-4 lg:grid-cols-2">
+                <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
                     <div class="space-y-3 text-sm">
                         <p><span class="text-muted-foreground">Customer:</span> <span class="font-medium">@_customer?.DisplayName</span></p>
                         <p><span class="text-muted-foreground">Deliver to:</span> @_address?.Label - @_address?.AddressLine, @_address?.City</p>

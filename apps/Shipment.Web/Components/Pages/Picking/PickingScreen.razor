@@ -74,23 +74,24 @@ else
                                 </label>
                             }
                         </div>
-                        <div class="flex items-center gap-2">
+                        @* On a phone the two decisions go under the stepper, in full width. *@
+                        <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                             <button type="button" class="btn btn-outline size-14 text-xl" aria-label="One less @line.Name"
                                     disabled="@((picked ?? line.Quantity) == 0)" @onclick="() => Set(no, (picked ?? line.Quantity) - 1)">
                                 <Icon Name="minus" Class="size-6" />
                             </button>
-                            <span class="w-20 text-center text-2xl font-semibold tabular-nums">
+                            <span class="min-w-20 flex-1 text-center text-2xl font-semibold tabular-nums">
                                 @(picked?.ToString() ?? "–")<span class="text-base text-muted-foreground">/@line.Quantity</span>
                             </span>
                             <button type="button" class="btn btn-outline size-14 text-xl" aria-label="One more @line.Name"
                                     disabled="@((picked ?? 0) >= line.Quantity)" @onclick="() => Set(no, (picked ?? 0) + 1)">
                                 <Icon Name="plus" Class="size-6" />
                             </button>
-                            <button type="button" class="@($"btn h-14 px-5 text-base {(picked == line.Quantity ? "btn-primary" : "btn-outline")}")"
+                            <button type="button" class="@($"btn h-14 grow basis-2/5 px-5 text-base sm:basis-auto {(picked == line.Quantity ? "btn-primary" : "btn-outline")}")"
                                     @onclick="() => Set(no, line.Quantity)">
                                 <Icon Name="check" Class="size-5" /> All
                             </button>
-                            <button type="button" class="@($"btn h-14 px-5 text-base {(picked == 0 ? "btn-destructive" : "btn-outline")}")"
+                            <button type="button" class="@($"btn h-14 grow basis-2/5 px-5 text-base sm:basis-auto {(picked == 0 ? "btn-destructive" : "btn-outline")}")"
                                     @onclick="() => Set(no, 0)">
                                 <Icon Name="x" Class="size-5" /> Missing
                             </button>
