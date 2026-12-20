@@ -37,11 +37,9 @@ public static class SettleDelivery
                 shipment.OrderId,
                 async (db, order, entries, now) =>
                 {
-                    var bps = await db
-                        .Partners.Where(p => p.Id == order.PartnerId)
-                        .Select(p => (int?)p.CommissionBps)
-                        .FirstOrDefaultAsync(ct)
-                        ?? 0;
+                    var partner = await db
+                        .Partners.AsNoTracking()
+                        .FirstOrDefaultAsync(p => p.Id == order.PartnerId, ct);
                     var rate = await db
                         .Couriers.Where(c => c.Id == shipment.CourierId)
                         .Join(db.PayoutRates, c => c.VehicleType, r => r.VehicleType, (_, r) => r)
@@ -52,50 +50,44 @@ public static class SettleDelivery
                         .FirstOrDefaultAsync(ct)
                         ?? shipment.DistanceM;
                     var goods = order.GoodsPickedMinor ?? order.GoodsOrderedMinor;
-
-                    Ledger.Book(
-                        entries,
-                        db,
-                        Ledger
-                            .Entry(
-                                eventId,
-                                EntryKind.Commission,
-                                order,
-                                (long)
-                                    Math.Round(goods * bps / 10000m, MidpointRounding.AwayFromZero),
-                                $"Commission {(bps / 100m).ToString("0.##", CultureInfo.InvariantCulture)} % on the packed goods",
-                                now
-                            )
-                            .ForDelivery(shipmentId, null, goods)
+                    var percent = (partner?.CommissionBps ?? 0) / 100m;
+                    Book(
+                        EntryKind.Commission,
+                        partner?.CommissionFor(goods) ?? 0,
+                        $"Commission {percent.ToString("0.##", CultureInfo.InvariantCulture)} % on the packed goods",
+                        null,
+                        goods
                     );
-                    Ledger.Book(
-                        entries,
-                        db,
-                        Ledger
-                            .Entry(
-                                eventId,
-                                EntryKind.Payout,
-                                order,
-                                rate?.PayoutFor(metres) ?? 0,
-                                $"Payout: {rate?.VehicleType ?? "vehicle"}, {(metres / 1000m).ToString("0.0", CultureInfo.InvariantCulture)} km",
-                                now
-                            )
-                            .ForDelivery(shipmentId, shipment.CourierId, metres)
+                    Book(
+                        EntryKind.Payout,
+                        rate?.PayoutFor(metres) ?? 0,
+                        $"Payout: {rate?.VehicleType ?? "vehicle"}, {(metres / 1000m).ToString("0.0", CultureInfo.InvariantCulture)} km",
+                        shipment.CourierId,
+                        metres
                     );
                     if (order.TipMinor > 0)
+                        Book(
+                            EntryKind.Tip,
+                            order.TipMinor,
+                            "Tip from the customer",
+                            shipment.CourierId,
+                            null
+                        );
+                    return;
+
+                    void Book(
+                        EntryKind kind,
+                        long amountMinor,
+                        string description,
+                        Guid? courierId,
+                        long? basis
+                    ) =>
                         Ledger.Book(
                             entries,
                             db,
                             Ledger
-                                .Entry(
-                                    eventId,
-                                    EntryKind.Tip,
-                                    order,
-                                    order.TipMinor,
-                                    "Tip from the customer",
-                                    now
-                                )
-                                .ForDelivery(shipmentId, shipment.CourierId, null)
+                                .Entry(eventId, kind, order, amountMinor, description, now)
+                                .ForDelivery(shipmentId, courierId, basis)
                         );
                 },
                 ct
