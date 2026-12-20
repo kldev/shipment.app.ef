@@ -196,7 +196,7 @@ public static class PlaceOrder
                 .Products.AsNoTracking()
                 .Where(p => ids.Contains(p.Id) && p.PartnerId == partnerId)
                 .ToDictionaryAsync(p => p.Id, ct);
-            var missing = ids.Select(id => products.GetValueOrDefault(id))
+            var missing = ids.Select(products.GetValueOrDefault)
                 .Where(p => p is not { ListedAvailable: true })
                 .Select(p => p?.Name ?? "an unknown product")
                 .Order(StringComparer.Ordinal)
