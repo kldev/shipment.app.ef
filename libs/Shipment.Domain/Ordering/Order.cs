@@ -173,16 +173,18 @@ public sealed class Order : Audited
 
     public IReadOnlyList<OrderLine> Lines => _lines;
 
-    /// <summary>A retried placing: the same customer, address, point and lines (in any order).</summary>
+    /// <summary>A retried placing: the same customer, address, point, lines (in any order) and tip.</summary>
     public bool Same(
         Guid customerId,
         Guid addressId,
         Guid pickupPointId,
-        IReadOnlyCollection<(Guid ProductId, int Quantity)> lines
+        IReadOnlyCollection<(Guid ProductId, int Quantity)> lines,
+        int tipPercent
     ) =>
         CustomerId == customerId
         && AddressId == addressId
         && PickupPointId == pickupPointId
+        && TipPercent == tipPercent
         && _lines.Count == lines.Count
         && _lines.All(l => lines.Contains((l.ProductId, l.Quantity)));
 

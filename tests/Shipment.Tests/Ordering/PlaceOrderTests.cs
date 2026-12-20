@@ -92,6 +92,26 @@ public sealed class PlaceOrderTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task The_same_order_with_another_tip_is_refused()
+    {
+        var shop = await TestShop.OpenAsync(api);
+        var body = shop.Order((await shop.SellsAsync("BREAD", priceMinor: 1000), 1));
+        var placed = await shop.PlaceAsync(body);
+
+        await shop.Admin.PostRefusedAsync(
+            ApiRoutes.Orders,
+            body with
+            {
+                TipPercent = 10,
+            },
+            Conflict,
+            "already used by another order"
+        );
+
+        Assert.Equal(0, (await placed.ReadAsync()).TipMinor);
+    }
+
+    [Fact]
     public async Task An_order_keeps_the_prices_it_was_placed_with()
     {
         var shop = await TestShop.OpenAsync(api);

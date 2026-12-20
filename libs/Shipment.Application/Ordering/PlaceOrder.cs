@@ -87,7 +87,8 @@ public static class PlaceOrder
                     command.CustomerId,
                     command.AddressId,
                     command.PickupPointId,
-                    command.Lines.Select(l => (l.ProductId, l.Quantity)).ToList()
+                    command.Lines.Select(l => (l.ProductId, l.Quantity)).ToList(),
+                    command.TipPercent
                 )
                     ? new PlacedOrder(existing.Code, existing.Version)
                     : Error.Conflict("This id is already used by another order.");

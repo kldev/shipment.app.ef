@@ -21,6 +21,7 @@ Out of scope: a storefront for customers; one order from several partners.
 
 - [x] An order copies prices and the address, and its fee is that of its distance; the same id places it once -
       `./verify ordering` (`PlaceOrderTests`)
+- [x] The same id with other content, also only another tip, is refused - `./verify ordering` (`PlaceOrderTests`)
 - [x] The wizard shows the fee of the chosen customer's address, also when the customer is changed on the way -
       `./verify browser` (`OrderWizardTests`)
 - [x] A paused partner takes no orders, and every other broken rule is refused with its message - `./verify ordering`
