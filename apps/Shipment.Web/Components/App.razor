@@ -30,6 +30,17 @@
                 isDark: function () { return document.documentElement.classList.contains("dark"); }
             };
         })();
+        // Ctrl+K (Cmd+K) goes to the search of the top bar. Here and not in GlobalSearch.razor.js, which comes after the
+        // page is drawn: the shortcut works as soon as the field is there.
+        document.addEventListener("keydown", function (e) {
+            if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "k") return;
+            var field = document.querySelector("[role=search] input");
+            // Behind an open dialog the page is inert: the shortcut would only lose the browser's own one.
+            if (!field || document.querySelector("dialog[open]")) return;
+            e.preventDefault();
+            field.focus();
+            field.select();
+        });
     </script>
     <ImportMap />
     <HeadOutlet @rendermode="PageRenderMode" />
