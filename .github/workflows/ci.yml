@@ -1,0 +1,44 @@
+# The checks of CLAUDE.md on a clean machine. Started by hand only: Actions | CI | Run workflow, or `gh workflow run ci.yml`.
+name: CI
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HUSKY: 0
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  test:
+    name: Format and tests
+    # Docker for Testcontainers and Chrome for the group browser are in the image.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet tool restore
+      - run: dotnet csharpier check .
+      - run: ./verify all
+
+  inspect:
+    name: JetBrains inspection
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet tool install --global JetBrains.ReSharper.GlobalTools
+      - run: ./scripts/inspect-code.sh

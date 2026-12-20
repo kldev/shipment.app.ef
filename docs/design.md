@@ -14,6 +14,8 @@ libs/Shipment.Application/  vertical slices: <Context>/<VerbNoun>.cs = input, en
 libs/                       Geo, Messaging.Contracts, Observability(.AspNetCore), Emails
 tests/Shipment.Tests/       HTTP and handler tests of the host on a real database (groups: ./verify <group>), a folder
                             per context; Scenarios/ lead to a state, Support/ is the host, its database and calls
+tests/Shipment.Runner.Tests/  the real runner on PostgreSQL and RabbitMQ, only OSRM faked (./verify runner)
+.github/workflows/ci.yml    format, tests and inspection, started by hand
 docker-compose.yml          PostgreSQL, RabbitMQ, migrator (one-shot), web, runner (ADR 0003)
 docs/                       specs, domain, design, ADRs, screens
 ```
@@ -48,7 +50,8 @@ the result in. The generated files (`apps/Shipment.Runner/Internal/Generated/`) 
 | `shipment_runner` | the runner: the same rights, and owner of the schema `wolverine` (Wolverine creates its tables) |
 
 Both process roles are created NOLOGIN by the migration `AccessRoles`; `Shipment.DbMigrator finish` gives them LOGIN
-and a password, so no credential is in the repository.
+and a password from its configuration, so no migration carries one. The values in `docker-compose.yml` are for the local
+stack only.
 
 ## Schema
 

@@ -16,6 +16,7 @@ ledger settles the charge, the commission, the payout and the tip.
 ![RabbitMQ + Wolverine](https://img.shields.io/badge/RabbitMQ-Wolverine-FF6600?logo=rabbitmq&logoColor=white)
 ![Leaflet + OSM](https://img.shields.io/badge/Leaflet-OpenStreetMap-199900?logo=leaflet&logoColor=white)
 ![Tailwind CSS v4](https://img.shields.io/badge/Tailwind%20CSS-v4-06B6D4?logo=tailwindcss&logoColor=white)
+[![CI](https://github.com/kldev/shipment.app.ef/actions/workflows/ci.yml/badge.svg)](https://github.com/kldev/shipment.app.ef/actions/workflows/ci.yml)
 ![Tests](https://img.shields.io/badge/tests-xUnit%20v3%20%2B%20Testcontainers-2EA44F)
 ![License MIT](https://img.shields.io/badge/license-MIT-blue)
 
@@ -29,6 +30,19 @@ on time / late - real screens, all of them in <a href="docs/screens/"><code>docs
 </div>
 
 ---
+
+## Five minutes in the code
+
+1. [`Order.cs`](libs/Shipment.Domain/Ordering/Order.cs) - an aggregate that guards its own transitions and money.
+2. [`FinishPicking.cs`](libs/Shipment.Application/Ordering/FinishPicking.cs) - a whole operation in one file: input,
+   endpoint, handler, and the event in the same transaction.
+3. [`OutboxRelay.cs`](apps/Shipment.Runner/Outbox/OutboxRelay.cs) - from the outbox to RabbitMQ, with an unreadable
+   message that blocks nobody.
+4. [`Ledger.cs`](libs/Shipment.Application/Billing/Shared/Ledger.cs) - an event booked once, however often it arrives.
+5. [`OrderFlowTests.cs`](tests/Shipment.Runner.Tests/OrderFlowTests.cs) - an order from the basket to the payout through
+   the real runner and broker.
+
+Why it is built this way, with what was rejected: [`docs/adr/`](docs/adr/README.md).
 
 ## Why it is interesting
 
@@ -51,7 +65,8 @@ on time / late - real screens, all of them in <a href="docs/screens/"><code>docs
 - **Correct under concurrency.** PostgreSQL `xmin` is the row version. A stale write, or a race EF catches at save, is
   a 409, never a lost update.
 - **Least-privilege database.** The migrator, the host and the runner each have their own role, defined in an EF
-  migration, and no credential is in the repository (ADR 0011).
+  migration that creates them without a login. The passwords in `docker-compose.yml` and `.env.sample` are for the
+  local stack only (ADR 0003, 0011).
 
 ## Screenshots
 
@@ -231,7 +246,7 @@ A cancelled or failed order gets a full refund. Every entry is booked once per e
 | Messaging | Transactional outbox → `Shipment.Runner` on Wolverine + RabbitMQ, idempotent handlers |
 | Map | Leaflet 1.9.4 (vendored) + OpenStreetMap tiles, OSRM routes, haversine distances, GeoJSON in `jsonb` |
 | Observability | Serilog, OpenTelemetry (ASP.NET Core, HTTP, Npgsql), `/health` |
-| Quality | xUnit v3 + Testcontainers on PostgreSQL 18 (schema from the migrations), CSharpier, JetBrains InspectCode (0 findings), Husky.Net, `TreatWarningsAsErrors` |
+| Quality | xUnit v3 + Testcontainers on PostgreSQL 18 (schema from the migrations), CSharpier, JetBrains InspectCode (0 findings), a Husky.Net pre-commit hook that checks the format, `TreatWarningsAsErrors`, GitHub Actions started by hand |
 
 ## Repository
 
@@ -243,7 +258,8 @@ libs/Shipment.Domain/       entities and rules per bounded context, Result/Error
 libs/Shipment.Persistence/  ShipmentDbContext, configurations, Migrations/ (the only source of the schema)
 libs/Shipment.Application/  vertical slices: <Context>/<VerbNoun>.cs = input, endpoint, handler
 libs/                       Geo, Messaging.Contracts, Observability, Emails
-tests/Shipment.Tests/       handler and HTTP tests on a real database (./verify <group>)
+tests/Shipment.Tests/       handler and HTTP tests on a real database (./verify <group>), the module boundaries
+tests/Shipment.Runner.Tests/  the real runner on PostgreSQL and RabbitMQ (./verify runner)
 ```
 
 ## Documentation
@@ -287,7 +303,7 @@ Kraków: 6 partners, 8 pickup points, 98 products, 12 customers, 10 couriers wit
 ## Tests
 
 ```bash
-./verify <domain|schema|platform|crm|catalog|carriers|compliance|ordering|dispatch|tracking|billing|web|browser|search|emails|all>
+./verify <domain|schema|platform|crm|catalog|carriers|compliance|ordering|dispatch|tracking|billing|web|browser|search|emails|architecture|runner|all>
                                  # one group; needs Docker (PostgreSQL 18 in a container, schema from the migrations)
 dotnet csharpier check .
 ./scripts/inspect-code.sh        # JetBrains InspectCode, 0 findings
@@ -295,7 +311,11 @@ dotnet csharpier check .
 
 In PowerShell: `./verify.ps1 <group>` and `./scripts/inspect-code.ps1`. The group `browser` needs Chrome installed.
 
-Each context is tested on the real database for success, every validation, 409 (stale version) and 404.
+Each context is tested on the real database for success, every validation, 409 (stale version) and 404. The group
+`runner` is a project of its own: it starts the runner with RabbitMQ and lets the events do the work.
+
+The same checks run on GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)), only when started by hand:
+`gh workflow run ci.yml`.
 
 ## Migrations
 
@@ -306,8 +326,8 @@ docker compose run --rm --build migrator
 
 ## Status
 
-[Specs](docs/specs/README.md) 001-006 are done: partners, the catalog, the map, couriers, compliance, orders and picking, dispatch, tracking,
-billing and tips. [007, e-mails to customers](docs/specs/007-customer-emails.md), was rejected and will not be built.
+[Specs](docs/specs/README.md) 001-006, 008 and 009 are done: partners, the catalog, the map, couriers, compliance, orders and
+picking, dispatch, tracking, billing and tips, the dashboard and the search. [007, e-mails to customers](docs/specs/007-customer-emails.md), was rejected and will not be built.
 
 ## License
 
