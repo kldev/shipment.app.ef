@@ -232,6 +232,50 @@ public sealed class TrackingTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_shipment_on_its_way_is_listed_behind_any_number_of_delivered_ones()
+    {
+        var (admin, id, courier) = await AssignedAsync();
+        await RouteSetAsync(id, courier, approximate: false);
+        // More ended shipments with a route than one list returns, all of them older.
+        await api.ExecuteAsync(
+            $"""
+            CREATE TABLE public.old_trips AS
+                SELECT n, gen_random_uuid() AS order_id, gen_random_uuid() AS shipment_id
+                FROM generate_series(1, 210) AS n;
+            INSERT INTO ordering.orders
+                SELECT (jsonb_populate_record(o, jsonb_build_object('id', t.order_id, 'code', 'OLD-' || t.n))).*
+                FROM public.old_trips AS t, ordering.orders AS o
+                WHERE o.id = (SELECT order_id FROM dispatch.shipments WHERE id = '{id}');
+            INSERT INTO dispatch.shipments
+                SELECT (jsonb_populate_record(s, jsonb_build_object('id', t.shipment_id, 'order_id', t.order_id,
+                    'code', 'OLD-' || t.n, 'status', 'delivered', 'delivered_at', now(),
+                    'created_at', now() - interval '1 year'))).*
+                FROM public.old_trips AS t, dispatch.shipments AS s WHERE s.id = '{id}';
+            INSERT INTO tracking.routes
+                SELECT (jsonb_populate_record(r, jsonb_build_object('shipment_id', t.shipment_id))).*
+                FROM public.old_trips AS t, tracking.routes AS r WHERE r.shipment_id = '{id}';
+            """
+        );
+        try
+        {
+            var moving = await admin.ListAsync($"{ApiRoutes.Tracking}?onTheWay=true");
+            Assert.Contains(moving, t => t!["shipmentId"]!.GetValue<Guid>() == id);
+            Assert.DoesNotContain(moving, t => t!["status"]!.GetValue<string>() == "delivered");
+        }
+        finally
+        {
+            await api.ExecuteAsync(
+                """
+                DELETE FROM tracking.routes WHERE shipment_id IN (SELECT shipment_id FROM public.old_trips);
+                DELETE FROM dispatch.shipments WHERE id IN (SELECT shipment_id FROM public.old_trips);
+                DELETE FROM ordering.orders WHERE id IN (SELECT order_id FROM public.old_trips);
+                DROP TABLE public.old_trips;
+                """
+            );
+        }
+    }
+
+    [Fact]
     public async Task Another_courier_replaces_the_route_and_the_simulator_starts_over()
     {
         var (admin, id, courier) = await AssignedAsync();

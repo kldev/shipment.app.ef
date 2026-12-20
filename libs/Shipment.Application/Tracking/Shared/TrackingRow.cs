@@ -59,6 +59,15 @@ internal static class TrackingRows
 {
     extension(IQueryable<Delivery> shipments)
     {
+        /// <summary>With a courier, not ended: one taken back from a courier keeps its route but waits again.</summary>
+        public IQueryable<Delivery> OnTheWay() =>
+            shipments.Where(s =>
+                s.Status == ShipmentStatus.CourierAssigned
+                || s.Status == ShipmentStatus.ArrivedAtPickup
+                || s.Status == ShipmentStatus.PickedUp
+                || s.Status == ShipmentStatus.ArrivedAtCustomer
+            );
+
         public async Task<IReadOnlyList<TrackingRow>> ToTrackingAsync(
             ShipmentDbContext db,
             DateTimeOffset now,

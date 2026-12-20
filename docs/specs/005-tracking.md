@@ -22,6 +22,8 @@ Out of scope: positions from a courier's phone; a tracking page for customers.
       (`TrackingTests`)
 - [x] Another courier replaces the route, and the simulator starts over - `./verify tracking` (`TrackingTests`)
 - [x] A simulated step moves along the line and stops at its end - `./verify tracking` (`TrackingTests`)
+- [x] When more shipments have ended than one list returns, then those on their way are still all shown -
+      `./verify tracking` (`TrackingTests`)
 - [x] Pages never call OSRM, only the runner does - by design: the client is in `apps/Shipment.Runner/Tracking/`
 
 ## Surface

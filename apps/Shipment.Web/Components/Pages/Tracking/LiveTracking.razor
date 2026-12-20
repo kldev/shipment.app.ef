@@ -64,14 +64,6 @@
 @code {
     private static readonly TimeSpan RefreshEvery = TimeSpan.FromSeconds(5);
 
-    private static readonly ShipmentStatus[] OnTheWay =
-    [
-        ShipmentStatus.CourierAssigned,
-        ShipmentStatus.ArrivedAtPickup,
-        ShipmentStatus.PickedUp,
-        ShipmentStatus.ArrivedAtCustomer,
-    ];
-
     private readonly CancellationTokenSource _stop = new();
     private List<TrackingRow> _moving = [];
     private IReadOnlyList<MapMarker> _markers = [];
@@ -110,8 +102,8 @@
 
     private async Task ReadAsync()
     {
-        var all = await ListTrackingHandler.Handle();
-        _moving = all.Where(t => OnTheWay.Contains(t.Status)).OrderByDescending(t => t.Late).ThenBy(t => t.EtaAt).ToList();
+        var all = await ListTrackingHandler.Handle(onTheWay: true);
+        _moving = all.OrderByDescending(t => t.Late).ThenBy(t => t.EtaAt).ToList();
         _markers =
         [
             .. _moving.Select(t => new MapMarker(t.PickupLatitude, t.PickupLongitude, $"{t.Code}: {t.PartnerName}")),
