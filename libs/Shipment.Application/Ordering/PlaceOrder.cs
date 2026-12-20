@@ -71,31 +71,10 @@ public static class PlaceOrder
             if (existing is not null)
                 return AnswerAgain(existing, command);
 
-            var customer = await db
-                .Customers.AsNoTracking()
-                .FirstOrDefaultAsync(c => c.Id == command.CustomerId, ct);
-            if (customer is null)
-                return Error.NotFound("Customer not found.");
-            var address = await db
-                .CustomerAddresses.AsNoTracking()
-                .FirstOrDefaultAsync(
-                    a => a.Id == command.AddressId && a.CustomerId == command.CustomerId,
-                    ct
-                );
-            if (address is null)
-                return Error.NotFound("This address is not one of the customer's.");
-            var point = await db
-                .PickupPoints.AsNoTracking()
-                .Include(p => p.Partner)
-                .FirstOrDefaultAsync(p => p.Id == command.PickupPointId, ct);
-            if (point is null)
-                return Error.NotFound("Pickup point not found.");
-            if (
-                point.Status != PickupPointStatus.Active
-                || point.Partner.Status != PartnerStatus.Active
-            )
-                return Error.Validation("This pickup point takes no orders now.");
-
+            var loaded = await LoadPlacesAsync(db, command, ct);
+            if (loaded.Error is { } refused)
+                return refused;
+            var (customer, address, point) = loaded.Value;
             var products = await LoadProductsAsync(db, command, point.PartnerId, ct);
             if (products.Error is { } unavailable)
                 return unavailable;
@@ -167,6 +146,42 @@ public static class PlaceOrder
             )
                 ? new PlacedOrder(existing.Code, existing.Version)
                 : Error.Conflict("This id is already used by another order.");
+
+        private sealed record Places(Customer Customer, CustomerAddress Address, PickupPoint Point);
+
+        /// <summary>Who orders, where to and where from, or a refusal: the first one that does not fit.</summary>
+        private static async Task<Result<Places>> LoadPlacesAsync(
+            ShipmentDbContext db,
+            Command command,
+            CancellationToken ct
+        )
+        {
+            var customer = await db
+                .Customers.AsNoTracking()
+                .FirstOrDefaultAsync(c => c.Id == command.CustomerId, ct);
+            if (customer is null)
+                return Error.NotFound("Customer not found.");
+            var address = await db
+                .CustomerAddresses.AsNoTracking()
+                .FirstOrDefaultAsync(
+                    a => a.Id == command.AddressId && a.CustomerId == command.CustomerId,
+                    ct
+                );
+            if (address is null)
+                return Error.NotFound("This address is not one of the customer's.");
+            var point = await db
+                .PickupPoints.AsNoTracking()
+                .Include(p => p.Partner)
+                .FirstOrDefaultAsync(p => p.Id == command.PickupPointId, ct);
+            if (point is null)
+                return Error.NotFound("Pickup point not found.");
+            if (
+                point.Status != PickupPointStatus.Active
+                || point.Partner.Status != PartnerStatus.Active
+            )
+                return Error.Validation("This pickup point takes no orders now.");
+            return new Places(customer, address, point);
+        }
 
         /// <summary>The ordered products by id, or a refusal that names the ones the partner does not sell now.</summary>
         private static async Task<Result<Dictionary<Guid, Product>>> LoadProductsAsync(
