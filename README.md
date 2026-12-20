@@ -57,8 +57,8 @@ on time / late - real screens, all of them in <a href="docs/screens/"><code>docs
 
 | | |
 |---|---|
-| <img src="docs/screens/01-dashboard-city-map.jpg" alt="Dashboard with the city map" /> | <img src="docs/screens/03-partner-detail-pickup-points-and-catalog.jpg" alt="Partner detail" /> |
-| **Dashboard**: the city at a glance, with pickup points, customers and couriers on the map. | **Partner**: pickup points with opening hours, the catalog with sizes, weights and 18+ flags. |
+| <img src="docs/screens/01-dashboard.jpg" alt="Dashboard of what waits" /> | <img src="docs/screens/03-partner-detail-pickup-points-and-catalog.jpg" alt="Partner detail" /> |
+| **Dashboard**: what waits for a person now - orders, shipments, late ones, documents - the most urgent first. | **Partner**: pickup points with opening hours, the catalog with sizes, weights and 18+ flags. |
 | <img src="docs/screens/08-new-order-summary.jpg" alt="New order wizard" /> | <img src="docs/screens/09-picking-with-missing-lines.jpg" alt="Picking with missing lines" /> |
 | **New order**: a six-step wizard. Prices and the address are copied, and the fee is set by distance bands. | **Picking**: on a tablet-sized screen, each line is packed or missing. A missing line is never charged. |
 | <img src="docs/screens/11-assign-courier-proposals.jpg" alt="Courier proposals" /> | <img src="docs/screens/12-shipment-id-check-refused.jpg" alt="ID check refused" /> |

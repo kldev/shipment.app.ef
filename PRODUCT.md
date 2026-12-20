@@ -34,7 +34,6 @@ Not ever:
 Not yet:
 - production of any kind in 2026, Kubernetes, CI image builds (ADR 0003);
 - accounts for couriers, partners or customers - admins act for them (ADR 0006);
-- search across the modules (the field in the top bar is a placeholder);
 - a customer storefront, real payments, automatic courier assignment, batching several orders per courier;
 - time zone per city, several cities, languages other than English.
 
@@ -44,8 +43,8 @@ Each one with its reason, and when to revisit it, is in [`docs/adr/`](docs/adr/R
 
 ## State
 
-Done: specs 001-006 and 008 - partners, customers and the catalog, couriers and compliance, orders and picking, dispatch,
-tracking, billing and tips, the dashboard of what waits. What each one does, with its proof, is in [`docs/specs/`](docs/specs/README.md).
+Done: specs 001-006, 008 and 009 - partners, customers and the catalog, couriers and compliance, orders and picking, dispatch,
+tracking, billing and tips, the dashboard of what waits, the search from the top bar. What each one does, with its proof, is in [`docs/specs/`](docs/specs/README.md).
 
 Under them, without a spec of their own:
 - sign-in with a username (`admin`), or "Sign in as the default admin" without a password (local demo only,
@@ -54,4 +53,4 @@ Under them, without a spec of their own:
 - `docker-compose.yml` with everything it needs, and tests on PostgreSQL 18 (`./verify`);
 - the demo data of Kraków: 6 partners, 8 pickup points, 98 products, 12 customers, 10 couriers with documents.
 
-Not built: [007 e-mails to customers](docs/specs/007-customer-emails.md), rejected on 2026-12-18. Draft: [009 search](docs/specs/009-search.md).
+Not built: [007 e-mails to customers](docs/specs/007-customer-emails.md), rejected on 2026-12-18.

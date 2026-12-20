@@ -13,6 +13,7 @@ internal sealed class CrmEndpoints : IEndpointGroup
         var group = app.MapGroup("").WithTags(ApiTags.Crm);
 
         ListPartners.Map(group);
+        SearchPartners.Map(group);
         GetPartner.Map(group);
         CreatePartner.Map(group);
         UpdatePartner.Map(group);
@@ -21,6 +22,7 @@ internal sealed class CrmEndpoints : IEndpointGroup
         CreatePickupPoint.Map(group);
         UpdatePickupPoint.Map(group);
         ListCustomers.Map(group);
+        SearchCustomers.Map(group);
         GetCustomer.Map(group);
         CreateCustomer.Map(group);
         UpdateCustomer.Map(group);

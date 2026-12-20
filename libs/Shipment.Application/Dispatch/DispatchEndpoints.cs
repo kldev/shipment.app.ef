@@ -13,6 +13,7 @@ internal sealed class DispatchEndpoints : IEndpointGroup
         var group = app.MapGroup("").WithTags(ApiTags.Dispatch);
 
         ListShipments.Map(group);
+        SearchShipments.Map(group);
         GetShipment.Map(group);
         ListProposals.Map(group);
         AssignCourier.Map(group);

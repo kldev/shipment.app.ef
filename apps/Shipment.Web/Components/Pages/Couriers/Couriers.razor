@@ -18,6 +18,11 @@
 
 <ErrorAlert Message="@_error" />
 
+@if (Courier is not null)
+{
+    <p class="mb-4"><a href="couriers" class="btn btn-secondary btn-sm"><Icon Name="x" /> One courier from the search - show all</a></p>
+}
+
 <div class="mb-4 flex flex-wrap items-center gap-2">
     @foreach (var (value, name) in Statuses)
     {
@@ -153,12 +158,23 @@
     private CourierRow? _editing;
     private CourierRow? _moving;
 
+    /// <summary>Only this one: a result of the search in the top bar.</summary>
+    [SupplyParameterFromQuery(Name = "courier")]
+    private Guid? Courier { get; set; }
+
     private IEnumerable<CourierRow> Visible =>
-        _couriers.Where(c => (_status is null || c.ShiftStatus == _status) && (_vehicle is null || c.VehicleType == _vehicle));
+        _couriers.Where(c => (Courier is null || c.Id == Courier) && (_status is null || c.ShiftStatus == _status) && (_vehicle is null || c.VehicleType == _vehicle));
 
     private int Count(ShiftStatus? status) => _couriers.Count(c => status is null || c.ShiftStatus == status);
 
     protected override Task OnInitializedAsync() => LoadAsync();
+
+    protected override void OnParametersSet()
+    {
+        // A filter chosen before would hide the courier who was searched for.
+        if (Courier is not null)
+            (_status, _vehicle) = (null, null);
+    }
 
     private async Task LoadAsync()
     {

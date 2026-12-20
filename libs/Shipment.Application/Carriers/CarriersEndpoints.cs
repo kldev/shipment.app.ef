@@ -14,6 +14,7 @@ internal sealed class CarriersEndpoints : IEndpointGroup
 
         ListVehicleTypes.Map(group);
         ListCouriers.Map(group);
+        SearchCouriers.Map(group);
         GetCourier.Map(group);
         CreateCourier.Map(group);
         UpdateCourier.Map(group);

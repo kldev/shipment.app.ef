@@ -13,6 +13,7 @@ internal sealed class OrderingEndpoints : IEndpointGroup
         var group = app.MapGroup("").WithTags(ApiTags.Ordering);
 
         ListOrders.Map(group);
+        SearchOrders.Map(group);
         GetOrder.Map(group);
         ListOrderLines.Map(group);
         GetQuote.Map(group);

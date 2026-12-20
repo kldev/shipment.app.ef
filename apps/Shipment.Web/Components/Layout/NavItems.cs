@@ -1,7 +1,7 @@
 namespace Shipment.Web.Components.Layout;
 
-/// <summary>A menu entry. Context = the bounded context (database module) the page belongs to, null for the shell.</summary>
-public sealed record NavItem(string Icon, string Path, string Label, string? Context = null);
+/// <summary>A menu entry.</summary>
+public sealed record NavItem(string Icon, string Path, string Label);
 
 /// <summary>A group of the menu; Label null = no heading.</summary>
 public sealed record NavGroup(string? Label, IReadOnlyList<NavItem> Items);
@@ -18,27 +18,21 @@ public static class NavItems
         new(
             "Operations",
             [
-                new("shopping-cart", "orders", "Orders", "ordering"),
-                new("package-check", "picking", "Picking", "ordering"),
-                new("package", "shipments", "Shipments", "dispatch"),
-                new("map", "tracking", "Live tracking", "tracking"),
-                new("bike", "couriers", "Couriers", "carriers"),
+                new("shopping-cart", "orders", "Orders"),
+                new("package-check", "picking", "Picking"),
+                new("package", "shipments", "Shipments"),
+                new("map", "tracking", "Live tracking"),
+                new("bike", "couriers", "Couriers"),
             ]
         ),
         new(
             "Network",
-            [
-                new("store", "partners", "Partners", "crm"),
-                new("users", "customers", "Customers", "crm"),
-            ]
+            [new("store", "partners", "Partners"), new("users", "customers", "Customers")]
         ),
         new(
             "Control",
-            [
-                new("shield-check", "compliance", "Compliance", "compliance"),
-                new("receipt", "billing", "Billing", "billing"),
-            ]
+            [new("shield-check", "compliance", "Compliance"), new("receipt", "billing", "Billing")]
         ),
-        new("Admin", [new("user-round", "users", "Users", "platform")]),
+        new("Admin", [new("user-round", "users", "Users")]),
     ];
 }

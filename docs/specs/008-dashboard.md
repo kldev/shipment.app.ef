@@ -41,3 +41,5 @@ Out of scope: charts, history, sums of money (Billing has them), settings per us
 
 The page Dashboard, on the slices `ListPickingQueue`, `ListShipments`, `ListTracking` and `ListClearance`; the limits are
 in `Presentation/Waiting.cs`. No new table, endpoint or event.
+
+Screen: [dashboard](../screens/01-dashboard.jpg).

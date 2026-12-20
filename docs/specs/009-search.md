@@ -1,37 +1,52 @@
 # 009. Search from the top bar
 
-Status: draft
+Status: done (2026-12-20). The author left the open questions to the implementation on 2026-12-20; the answers are
+under "Decisions".
 
 ## Goal
 
-An admin with a customer on the phone finds their order, shipment or address book entry from any page by typing a code, a
-name or a phone number. The field has been in the top bar from the start, but it is disabled (`PRODUCT.md`, "Not yet").
+An admin with a customer on the phone finds their order, shipment or address from any page by typing a code, a name, an
+e-mail or a phone number.
 
 ## Scope
 
-- One field in the top bar for orders, shipments, customers, couriers and partners; a result opens its page.
-- Results are grouped by kind, a few of each, and the keyboard is enough to choose one.
-- Each context searches its own data; the page composes the groups (ADR 0010).
+- One field in the top bar, also on a phone, for orders, shipments, customers, couriers and partners; a result opens its
+  page.
+- Results are grouped by kind, at most five of each, and the keyboard is enough: Ctrl+K goes to the field, the arrows
+  choose, Enter opens, Esc closes.
+- Each context searches its own data and fails alone; the page composes the groups (ADR 0010).
 
-Out of scope: products, full-text search, a page of all results, a history of searches.
+Out of scope: products, words in another order than typed, a page of all results, a history of searches.
+
+## Decisions
+
+- It searches from two characters, 250 ms after the last one. Enter before the results are there opens the first one.
+- Any part of a text matches, without regard to case and diacritics ("krol" finds "Król": the PostgreSQL extension
+  `unaccent`); a phone number matches without regard to its spaces and dashes.
+- Orders and shipments are found by their customer too, because a caller rarely knows a code. Ended ones are found with
+  their status; the newest are first.
+- A courier has no page of their own: the result opens Couriers with this one courier.
+- There is no index for it: the tables are read whole, which is fine for one city's operator. When it gets slow, the
+  next step is a trigram index (`pg_trgm`).
 
 ## Acceptance criteria
 
-- [ ] When the code of an order or a shipment is typed, then it is the first result - `./verify browser`
-      (`BrowserTests`)
-- [ ] When a part of a customer's name, e-mail or phone is typed, then the customer is found - `./verify browser`
-      (`BrowserTests`)
-- [ ] When the text changes while results are being read, then the results of the older text are never shown -
+- [x] When the code of an order or a shipment is typed, then it is the first result, and Enter opens it, also from the
+      page of another order - `./verify browser` (`BrowserTests`), `./verify search` (`SearchTests`)
+- [x] When a part of a customer's name, e-mail or phone is typed, then the customer, their orders and their shipments
+      are found, also without diacritics - `./verify search` (`SearchTests`)
+- [x] When a courier's name, phone or plate, or a partner's name or code is typed, then they are found -
+      `./verify search` (`SearchTests`)
+- [x] When the text changes while results are being read, then the results of the older text are never shown -
       `./verify browser` (`BrowserTests`)
-- [ ] When nothing matches, then the list says so - `./verify browser` (`BrowserTests`)
+- [x] When nothing matches, then the list says so - `./verify browser` (`BrowserTests`)
+- [x] When one context cannot be read, then the others still answer - `./verify browser` (`BrowserTests`)
+- [x] When the text is shorter than two characters or only a wildcard (`%`, `_`), then nothing is found -
+      `./verify search` (`SearchTests`)
 
 ## Surface
 
-The top bar (`MainLayout`), one search slice in each of ordering, dispatch, crm and carriers, with a REST endpoint each.
+`Components/Layout/GlobalSearch.razor` in the top bar; the slices `SearchOrders`, `SearchShipments`, `SearchCustomers`,
+`SearchPartners` and `SearchCouriers` with `GET /api/v1/<list>/search?text=`; the migration `Unaccent`.
 
-## Open questions
-
-- Is it built now, or is the disabled field removed until then?
-- From how many characters does it search: two or three?
-- Are finished orders and shipments found too, or only open ones?
-- Couriers have no page of their own: does a courier's result open the list of couriers?
+Screen: [search](../screens/24-search.jpg).

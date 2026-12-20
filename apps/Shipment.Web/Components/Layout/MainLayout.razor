@@ -2,6 +2,7 @@
 @inject CurrentUser CurrentUser
 @inject IJSRuntime Js
 @inject ILogger<MainLayout> Logger
+@inject NavigationManager Navigation
 
 @if (_me is null)
 {
@@ -42,10 +43,7 @@ else
                 <button type="button" class="btn btn-ghost btn-icon md:hidden" aria-label="Menu" @onclick="() => _menuOpen = true">
                     <Icon Name="menu" Class="size-5" />
                 </button>
-                <label class="relative hidden max-w-md flex-1 sm:block">
-                    <Icon Name="search" Class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <input type="search" class="input bg-card pl-9" aria-label="Search" placeholder="Search shipments, couriers, partners or customers…" disabled title="Search is not built yet" />
-                </label>
+                <GlobalSearch />
                 <div class="ml-auto flex items-center gap-1">
                     <button type="button" class="btn btn-ghost btn-icon" aria-label="Change theme" @onclick="ToggleThemeAsync">
                         <Icon Name="@(_dark ? "sun" : "moon")" />
@@ -67,8 +65,10 @@ else
 
             <main class="mx-auto w-full max-w-[1920px] px-4 py-5 md:px-6 md:py-6">
                 <CascadingValue Value="_me" IsFixed="true">
-                    @* A page that fails leaves the menu working; the next page or "Try again" starts it afresh. *@
-                    <ErrorBoundary @ref="_boundary">
+                    @* A page that fails leaves the menu working; the next page or "Try again" starts it afresh.
+                       A new address is a new page: the search leads from one order straight to another, and nothing typed or
+                       ticked for the first may stay for the second. *@
+                    <ErrorBoundary @key="Address" @ref="_boundary">
                         <ChildContent>@Body</ChildContent>
                         <ErrorContent>
                             <div class="space-y-4">
@@ -89,6 +89,9 @@ else
     private ErrorBoundary? _boundary;
     private bool _menuOpen;
     private bool _dark;
+
+    /// <summary>Without the query: a filter in it belongs to the page that is open.</summary>
+    private string Address => new Uri(Navigation.Uri).AbsolutePath;
 
     protected override async Task OnInitializedAsync()
     {

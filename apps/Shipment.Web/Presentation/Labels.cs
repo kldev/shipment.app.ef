@@ -1,4 +1,5 @@
 using System.Globalization;
+using Shipment.Domain.Carriers;
 using Shipment.Domain.Common;
 using Shipment.Domain.Compliance;
 using Shipment.Domain.Crm;
@@ -149,6 +150,15 @@ public static class Labels
             "bike" => "bike",
             "car" => "car",
             _ => "truck",
+        };
+
+    /// <summary>A courier's shift (carriers.couriers.shift_status).</summary>
+    public static string Shift(ShiftStatus status) =>
+        status switch
+        {
+            ShiftStatus.Available => "available",
+            ShiftStatus.Busy => "delivering",
+            _ => "off shift",
         };
 
     /// <summary>Courier documents (compliance.courier_documents.kind), in the order of the form.</summary>

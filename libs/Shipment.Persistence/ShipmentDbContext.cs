@@ -60,6 +60,8 @@ public sealed class ShipmentDbContext(DbContextOptions<ShipmentDbContext> option
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // The search of the top bar: "krol" finds "Król" (spec 009).
+        modelBuilder.HasPostgresExtension("unaccent");
         // Human codes: ORD-104001, SHP-204001.
         modelBuilder.HasSequence<long>(Codes.OrderSequence, "ordering").StartsAt(104001);
         modelBuilder.HasSequence<long>(Codes.ShipmentSequence, "dispatch").StartsAt(204001);

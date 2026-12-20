@@ -34,6 +34,6 @@ Out of scope: stock levels. The catalog says what is listed; what is missing com
 
 Slices in `Crm/` and `Catalog/`; pages Dashboard, Partners, Customers.
 
-Screens: [dashboard](../screens/01-dashboard-city-map.jpg), [partners](../screens/02-partners.jpg),
+Screens: [dashboard](../screens/01-dashboard.jpg), [partners](../screens/02-partners.jpg),
 [partner](../screens/03-partner-detail-pickup-points-and-catalog.jpg), [customers](../screens/04-customers.jpg),
 [addresses](../screens/05-customer-addresses-dark.jpg).

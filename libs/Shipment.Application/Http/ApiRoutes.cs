@@ -10,11 +10,13 @@ public static class ApiRoutes
     public const string Users = $"{Base}/users";
 
     public const string Partners = $"{Base}/partners";
+    public const string PartnerSearch = $"{Partners}/search";
     public const string Partner = $"{Partners}/{{partnerId:guid}}";
     public const string PartnerCategories = $"{Partner}/categories";
     public const string PickupPoints = $"{Base}/pickup-points";
     public const string PickupPoint = $"{PickupPoints}/{{pickupPointId:guid}}";
     public const string Customers = $"{Base}/customers";
+    public const string CustomerSearch = $"{Customers}/search";
     public const string Customer = $"{Customers}/{{customerId:guid}}";
     public const string CustomerAddresses = $"{Customer}/addresses";
     public const string CustomerAddress = $"{Base}/customer-addresses/{{addressId:guid}}";
@@ -25,6 +27,7 @@ public static class ApiRoutes
 
     public const string VehicleTypes = $"{Base}/vehicle-types";
     public const string Couriers = $"{Base}/couriers";
+    public const string CourierSearch = $"{Couriers}/search";
     public const string Courier = $"{Couriers}/{{courierId:guid}}";
     public const string CourierShiftStart = $"{Courier}/start-shift";
     public const string CourierShiftEnd = $"{Courier}/end-shift";
@@ -36,6 +39,7 @@ public static class ApiRoutes
     public const string AgeCheck = $"{Base}/age-check";
 
     public const string Orders = $"{Base}/orders";
+    public const string OrderSearch = $"{Orders}/search";
     public const string Order = $"{Orders}/{{orderId:guid}}";
     public const string OrderLines = $"{Order}/lines";
     public const string OrderCancel = $"{Order}/cancel";
@@ -48,6 +52,7 @@ public static class ApiRoutes
     public const string PickingHistory = $"{Base}/picking-history";
 
     public const string Shipments = $"{Base}/shipments";
+    public const string ShipmentSearch = $"{Shipments}/search";
     public const string Shipment = $"{Shipments}/{{shipmentId:guid}}";
     public const string ShipmentProposals = $"{Shipment}/proposals";
     public const string ShipmentAssign = $"{Shipment}/assign";

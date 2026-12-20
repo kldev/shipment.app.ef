@@ -341,6 +341,138 @@ public sealed class BrowserTests(ApiFixture api) : IAsyncLifetime
         }
     }
 
+    [Fact]
+    public async Task The_search_opens_an_order_with_the_keyboard_alone_and_then_another_one()
+    {
+        var shop = await DispatchTests.ShopAsync(api);
+        var (first, _) = await DispatchTests.PlaceAsync(shop, [(shop.Bread, 1)]);
+        var (second, _) = await DispatchTests.PlaceAsync(shop, [(shop.Bread, 1)]);
+        var page = await _browser.OpenAsync("/customers");
+        await Expect(page.Locator("tbody a").First).ToBeVisibleAsync();
+
+        foreach (var id in new[] { first, second })
+        {
+            var code = (await shop.Admin.GetObjectAsync(ApiRoutes.Order.With(id)))[
+                "code"
+            ]!.GetValue<string>();
+            await page.Keyboard.PressAsync("Control+K");
+            await Expect(Search(page)).ToBeFocusedAsync();
+            await page.Keyboard.TypeAsync(code);
+            await Expect(Results(page).First).ToContainTextAsync(code);
+            await Expect(Results(page).First).ToHaveAttributeAsync("aria-selected", "true");
+            await page.Keyboard.PressAsync("Enter");
+            await Expect(page).ToHaveURLAsync(new Regex($"/orders/{id}$"));
+            await Expect(page.GetByRole(AriaRole.Heading, new() { Name = code }))
+                .ToBeVisibleAsync();
+            await Expect(Search(page)).ToHaveValueAsync("");
+        }
+    }
+
+    [Fact]
+    public async Task Enter_before_the_results_opens_the_first_one()
+    {
+        var shop = await GapShop.CreateAsync(api);
+        var page = await _browser.OpenAsync("/customers");
+        await Expect(page.Locator("tbody a").First).ToBeVisibleAsync();
+
+        await Search(page).FillAsync($"{shop.CustomerId:N}");
+        await Search(page).PressAsync("Enter");
+        await Expect(page).ToHaveURLAsync(new Regex($"/customers/{shop.CustomerId}$"));
+    }
+
+    [Fact]
+    public async Task The_search_is_moved_through_with_the_arrows_clicked_and_closed()
+    {
+        var shop = await DispatchTests.ShopAsync(api);
+        var shipment = await WaitingShipmentAsync(shop);
+        var page = await _browser.OpenAsync("/customers");
+        await Expect(page.Locator("tbody a").First).ToBeVisibleAsync();
+
+        // The order, its shipment and the customer.
+        await Search(page).FillAsync($"{shop.CustomerId:N}");
+        await Expect(Results(page)).ToHaveCountAsync(3);
+        var axe = await page.RunAxe(
+            new AxeRunContext { Exclude = [new AxeSelector(".leaflet-container")] }
+        );
+        Assert.True(
+            axe.Violations.Length == 0,
+            string.Join('\n', axe.Violations.Select(v => $"{v.Id}: {v.Nodes[0].Html}"))
+        );
+        await Search(page).PressAsync("ArrowDown");
+        await Expect(Results(page).Nth(1)).ToHaveAttributeAsync("aria-selected", "true");
+        await Search(page).PressAsync("Escape");
+        await Expect(Results(page)).ToHaveCountAsync(0);
+
+        await Search(page).PressAsync("ArrowDown");
+        await Results(page).Nth(1).ClickAsync();
+        await Expect(page)
+            .ToHaveURLAsync(new Regex($"/shipments/{shipment["id"]!.GetValue<Guid>()}$"));
+        await Expect(Results(page)).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task Results_of_an_older_text_are_never_shown()
+    {
+        var shop = await GapShop.CreateAsync(api);
+        var page = await _browser.OpenAsync("/billing");
+        await Expect(page.Locator("tbody td").First).ToBeVisibleAsync();
+
+        await using (await api.LockAsync("crm.customers"))
+        {
+            await Search(page).FillAsync("Gap Tester");
+            // The first text is being read now: longer than the pause after typing.
+            await page.WaitForTimeoutAsync(600);
+            await Search(page).FillAsync("nobody has this name");
+        }
+        await Expect(page.GetByText("Nothing found for"))
+            .ToContainTextAsync("nobody has this name");
+        await Expect(Results(page)).ToHaveCountAsync(0);
+        Assert.NotEqual(Guid.Empty, shop.CustomerId);
+    }
+
+    [Fact]
+    public async Task The_search_finds_the_rest_when_one_context_cannot_be_read()
+    {
+        var shop = await GapShop.CreateAsync(api);
+        await api.ExecuteAsync("REVOKE SELECT ON dispatch.shipments FROM shipment_api");
+        try
+        {
+            var page = await _browser.OpenAsync("/customers");
+            await Search(page).FillAsync($"{shop.CustomerId:N}");
+            await Expect(page.GetByText("Shipments could not be searched.")).ToBeVisibleAsync();
+            await Expect(Results(page)).ToHaveCountAsync(1);
+        }
+        finally
+        {
+            await api.ExecuteAsync("GRANT SELECT ON dispatch.shipments TO shipment_api");
+        }
+    }
+
+    [Fact]
+    public async Task A_courier_found_by_the_search_is_shown_alone()
+    {
+        var admin = await api.AsAsync(ApiFixture.Admin);
+        var id = Guid.CreateVersion7();
+        await admin.PostAsync(ApiRoutes.Couriers, CarriersTests.Courier(id));
+        await api.ExecuteAsync(
+            $"UPDATE carriers.couriers SET display_name = 'Solo {id:N}' WHERE id = '{id}'"
+        );
+        var page = await _browser.OpenAsync("/couriers");
+        await page.ButtonAsync("Busy");
+
+        await Search(page).FillAsync($"solo {id:N}");
+        await Results(page).First.ClickAsync();
+        await Expect(page.Locator("tbody tr")).ToHaveCountAsync(1);
+        await Expect(page.Locator("tbody tr")).ToContainTextAsync($"Solo {id:N}");
+        await page.GetByRole(AriaRole.Link, new() { Name = "show all" }).ClickAsync();
+        await Expect(page.Locator("tbody tr").Nth(1)).ToBeVisibleAsync();
+    }
+
+    private static ILocator Search(IPage page) =>
+        page.GetByRole(AriaRole.Combobox, new() { Name = "Search", Exact = true });
+
+    private static ILocator Results(IPage page) => page.GetByRole(AriaRole.Option);
+
     private static ILocator Number(IPage page, string card) =>
         page.GetByRole(AriaRole.Region, new() { Name = card }).Locator("span.text-3xl");
 
