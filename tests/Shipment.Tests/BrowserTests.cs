@@ -188,6 +188,35 @@ public sealed class BrowserTests(ApiFixture api) : IAsyncLifetime
         await Expect(page.Locator("tbody tr").First).ToBeVisibleAsync();
     }
 
+    [Fact]
+    public async Task A_dialog_keeps_the_focus_and_the_typed_text_until_it_is_closed()
+    {
+        var page = await _browser.OpenAsync("/customers");
+        await page.ButtonAsync("New customer");
+        var dialog = page.GetByRole(AriaRole.Dialog);
+        var name = dialog.GetByLabel("Name");
+        await Expect(name).ToBeFocusedAsync();
+        await name.FillAsync("Draft");
+
+        for (var i = 0; i < 8; i++)
+        {
+            await page.Keyboard.PressAsync("Tab");
+            // The browser's own controls may take a turn (then it is the body), the page behind never.
+            Assert.True(
+                await page.EvaluateAsync<bool>(
+                    "() => document.activeElement === document.body || !!document.activeElement.closest('dialog')"
+                )
+            );
+        }
+
+        await page.Mouse.ClickAsync(20, 700);
+        await Expect(name).ToHaveValueAsync("Draft");
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(dialog).ToHaveCountAsync(0);
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "New customer" }))
+            .ToBeFocusedAsync();
+    }
+
     private static async Task ChooseCustomerAsync(ILocator dialog, string email)
     {
         await dialog.ButtonAsync(email);

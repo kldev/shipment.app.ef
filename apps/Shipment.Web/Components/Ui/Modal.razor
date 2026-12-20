@@ -1,11 +1,13 @@
-@* A dialog (shadcn/ui Dialog): overlay, centered card, title, description, body, footer. *@
-@* Closes on a click that starts on the overlay: a drag that begins inside (selecting text) and
-   ends outside is not a click on the overlay. *@
-<div class="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4"
-     @onmousedown="() => _pressedOutside = true" @onclick="OverlayClickAsync">
-    <div role="dialog" aria-modal="true" aria-labelledby="modal-title"
-         class="@($"card max-h-[92svh] w-full overflow-y-auto rounded-b-none p-6 shadow-lg sm:rounded-xl {(Wide ? "sm:max-w-5xl" : "sm:max-w-lg")}")"
-         @onmousedown="() => _pressedOutside = false" @onmousedown:stopPropagation="true" @onclick:stopPropagation="true">
+@* A dialog (shadcn/ui Dialog): overlay, centered card, title, description, body, footer. It is the browser's own modal
+   <dialog> (Modal.razor.js): the focus stays inside, the page behind is inert and Esc closes it. A click outside does
+   not close it: every dialog here holds something typed or chosen. *@
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+@inject ILogger<Modal> Logger
+
+<dialog @ref="_element" aria-labelledby="modal-title"
+        class="h-dvh max-h-none w-screen max-w-none items-end justify-center bg-transparent p-0 backdrop:bg-black/60 open:flex sm:items-center sm:p-4">
+    <div class="@($"card max-h-[92svh] w-full overflow-y-auto rounded-b-none p-6 shadow-lg sm:rounded-xl {(Wide ? "sm:max-w-5xl" : "sm:max-w-lg")}")">
         <div class="mb-4 flex items-start justify-between gap-4">
             <div class="space-y-1">
                 <h2 id="modal-title" class="text-lg font-semibold">@Title</h2>
@@ -20,9 +22,15 @@
         </div>
         @ChildContent
     </div>
-</div>
+</dialog>
 
 @code {
+    private ElementReference _element;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _dialog;
+    private DotNetObjectReference<Modal>? _self;
+    private bool _disposed;
+
     [Parameter, EditorRequired]
     public string Title { get; set; } = "";
 
@@ -39,9 +47,57 @@
     [Parameter]
     public EventCallback OnClose { get; set; }
 
-    private bool _pressedOutside;
+    /// <summary>The close button, and Esc through Modal.razor.js.</summary>
+    [JSInvokable]
+    public Task CloseAsync() => OnClose.InvokeAsync();
 
-    private Task CloseAsync() => OnClose.InvokeAsync();
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        try
+        {
+            _module = await Js.InvokeAsync<IJSObjectReference>("import", "./Components/Ui/Modal.razor.js");
+            if (_disposed)
+            {
+                await _module.DisposeAsync();
+                return;
+            }
+            _self = DotNetObjectReference.Create(this);
+            _dialog = await _module.InvokeAsync<IJSObjectReference>("open", _element, _self);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone with the browser tab.
+        }
+        catch (ObjectDisposedException) when (_disposed)
+        {
+            // The dialog was closed while it was opening.
+        }
+        catch (JSException exception)
+        {
+            Logger.LogError(exception, "The dialog {Title} could not be opened in the browser", Title);
+            await CloseAsync();
+        }
+    }
 
-    private Task OverlayClickAsync() => _pressedOutside ? CloseAsync() : Task.CompletedTask;
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        try
+        {
+            if (_dialog is not null)
+            {
+                await _dialog.InvokeVoidAsync("dispose");
+                await _dialog.DisposeAsync();
+            }
+            if (_module is not null)
+                await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone with the browser tab.
+        }
+        _self?.Dispose();
+    }
 }
