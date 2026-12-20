@@ -67,7 +67,16 @@ else
 
             <main class="mx-auto w-full max-w-[1920px] px-4 py-5 md:px-6 md:py-6">
                 <CascadingValue Value="_me" IsFixed="true">
-                    @Body
+                    @* A page that fails leaves the menu working; the next page or "Try again" starts it afresh. *@
+                    <ErrorBoundary @ref="_boundary">
+                        <ChildContent>@Body</ChildContent>
+                        <ErrorContent>
+                            <div class="space-y-4">
+                                <ErrorAlert Message="This page could not be loaded. The error is logged." />
+                                <button type="button" class="btn btn-outline" @onclick="() => _boundary?.Recover()"><Icon Name="refresh-cw" /> Try again</button>
+                            </div>
+                        </ErrorContent>
+                    </ErrorBoundary>
                 </CascadingValue>
             </main>
         </div>
@@ -77,6 +86,7 @@ else
 @code {
     private UserRow? _me;
     private string? _error;
+    private ErrorBoundary? _boundary;
     private bool _menuOpen;
     private bool _dark;
 
@@ -86,6 +96,8 @@ else
         if (_me is null)
             _error = "Your account is not active. Ask an admin.";
     }
+
+    protected override void OnParametersSet() => _boundary?.Recover();
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

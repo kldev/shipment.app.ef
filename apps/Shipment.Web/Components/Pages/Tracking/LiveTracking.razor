@@ -1,6 +1,7 @@
 @page "/tracking"
 @implements IAsyncDisposable
 @inject ListTracking.Handler ListTrackingHandler
+@inject Attempt Attempt
 
 @* Every shipment on its way on one map, refreshed by a timer (no push from the database): couriers where their last
    position is, the legs still ahead, late ones first in the list. *@
@@ -105,41 +106,35 @@
         }
     }
 
-    private async Task LoadAsync()
+    private async Task LoadAsync() => _error = await Attempt.LoadAsync(ReadAsync, "The map could not be refreshed. It tries again in a moment.");
+
+    private async Task ReadAsync()
     {
-        try
-        {
-            var all = await ListTrackingHandler.Handle();
-            _moving = all.Where(t => OnTheWay.Contains(t.Status)).OrderByDescending(t => t.Late).ThenBy(t => t.EtaAt).ToList();
-            _markers =
-            [
-                .. _moving.Select(t => new MapMarker(t.PickupLatitude, t.PickupLongitude, $"{t.Code}: {t.PartnerName}")),
-                .. _moving.Select(t => new MapMarker(t.DropoffLatitude, t.DropoffLongitude, $"{t.Code}: {t.CustomerName}", "customer")),
-                .. _moving
-                    .Where(t => t is { Latitude: not null, Longitude: not null })
-                    .Select(t => new MapMarker(
-                        t.Latitude!.Value,
-                        t.Longitude!.Value,
-                        $"{t.Code}: {t.CourierName}",
-                        "courier",
-                        $"{t.CourierName} · {t.Code}\n{Labels.Distance(t.RemainingM)} left, ETA {Labels.Time(t.EtaAt)}"
-                    )),
-            ];
-            // The legs still ahead: to the pickup point only before the goods are picked up.
-            _lines = _moving
-                .SelectMany(t =>
-                    t.Status is ShipmentStatus.CourierAssigned ? new[] { t.ToPickup, t.ToCustomer } : new[] { t.ToCustomer }
-                )
-                .Select(l => new MapLine(GeoJson.Points(l)))
-                .ToList();
-            _updated = DateTimeOffset.UtcNow;
-            _loaded = true;
-            _error = null;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            _error = "The map could not be refreshed. It tries again in a moment.";
-        }
+        var all = await ListTrackingHandler.Handle();
+        _moving = all.Where(t => OnTheWay.Contains(t.Status)).OrderByDescending(t => t.Late).ThenBy(t => t.EtaAt).ToList();
+        _markers =
+        [
+            .. _moving.Select(t => new MapMarker(t.PickupLatitude, t.PickupLongitude, $"{t.Code}: {t.PartnerName}")),
+            .. _moving.Select(t => new MapMarker(t.DropoffLatitude, t.DropoffLongitude, $"{t.Code}: {t.CustomerName}", "customer")),
+            .. _moving
+                .Where(t => t is { Latitude: not null, Longitude: not null })
+                .Select(t => new MapMarker(
+                    t.Latitude!.Value,
+                    t.Longitude!.Value,
+                    $"{t.Code}: {t.CourierName}",
+                    "courier",
+                    $"{t.CourierName} · {t.Code}\n{Labels.Distance(t.RemainingM)} left, ETA {Labels.Time(t.EtaAt)}"
+                )),
+        ];
+        // The legs still ahead: to the pickup point only before the goods are picked up.
+        _lines = _moving
+            .SelectMany(t =>
+                t.Status is ShipmentStatus.CourierAssigned ? new[] { t.ToPickup, t.ToCustomer } : new[] { t.ToCustomer }
+            )
+            .Select(l => new MapLine(GeoJson.Points(l)))
+            .ToList();
+        _updated = DateTimeOffset.UtcNow;
+        _loaded = true;
     }
 
     public async ValueTask DisposeAsync()

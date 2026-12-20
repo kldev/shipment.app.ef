@@ -1,5 +1,6 @@
 @* Moves a courier on the map - the admin acting for the courier's phone (ADR 0006). *@
 @inject SetCourierPosition.Handler SetCourierPositionHandler
+@inject Attempt Attempt
 
 <Modal Title="@($"Where is {Courier.DisplayName}?")" Description="Click the map where the courier is now." Wide="true" OnClose="OnClose">
     <ErrorAlert Message="@_error" />
@@ -36,12 +37,9 @@
         if (_latitude is not { } latitude || _longitude is not { } longitude)
             return;
         _saving = true;
-        _error = null;
-        var result = await SetCourierPositionHandler.Handle(new SetCourierPosition.Command(Courier.Id, latitude, longitude));
+        _error = await Attempt.SaveAsync(() => SetCourierPositionHandler.Handle(new SetCourierPosition.Command(Courier.Id, latitude, longitude)));
         _saving = false;
-        if (result.Error is { } error)
-            _error = error.Message;
-        else
+        if (_error is null)
             await OnSaved.InvokeAsync();
     }
 }

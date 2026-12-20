@@ -38,6 +38,10 @@
 <body>
     <Routes @rendermode="PageRenderMode" />
     <ReconnectModal />
+    @* Shown by blazor.web.js when the circuit dies: without it the page only stops answering. *@
+    <div id="blazor-error-ui" role="alert" data-nosnippet>
+        The page has stopped working. <a href="." class="reload">Reload it</a>
+    </div>
     <script src="@Assets["lib/leaflet/leaflet.js"]"></script>
     <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>

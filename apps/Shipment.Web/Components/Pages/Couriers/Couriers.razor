@@ -5,6 +5,7 @@
 @inject ListPickupPoints.Handler ListPickupPointsHandler
 @inject StartShift.Handler StartShiftHandler
 @inject EndShift.Handler EndShiftHandler
+@inject Attempt Attempt
 
 <PageTitle>Couriers · Shipment</PageTitle>
 
@@ -181,11 +182,11 @@
 
     private async Task ShiftAsync(CourierRow courier, bool start)
     {
-        _error = null;
-        var result = start
-            ? await StartShiftHandler.Handle(new StartShift.Command(courier.Id, courier.RowVersion))
-            : await EndShiftHandler.Handle(new EndShift.Command(courier.Id, courier.RowVersion));
-        _error = result.Error?.Message;
-        await LoadAsync();
+        _error = await Attempt.SaveAsync(
+            () => start
+                ? StartShiftHandler.Handle(new StartShift.Command(courier.Id, courier.RowVersion))
+                : EndShiftHandler.Handle(new EndShift.Command(courier.Id, courier.RowVersion)),
+            LoadAsync
+        );
     }
 }

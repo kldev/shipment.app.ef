@@ -1,6 +1,7 @@
 @* Create or edit a customer. The e-mail is where the notifications go (MailPit locally). *@
 @inject CreateCustomer.Handler CreateCustomerHandler
 @inject UpdateCustomer.Handler UpdateCustomerHandler
+@inject Attempt Attempt
 
 <Modal Title="@(Customer is null ? "New customer" : "Edit customer")" OnClose="OnClose">
     <form class="space-y-4" @onsubmit="SaveAsync" @onsubmit:preventDefault="true">
@@ -55,14 +56,13 @@
     private async Task SaveAsync()
     {
         _saving = true;
-        _error = null;
-        var result = Customer is null
-            ? await CreateCustomerHandler.Handle(new CreateCustomer.Command(_newId, _name, _email, _phone))
-            : await UpdateCustomerHandler.Handle(new UpdateCustomer.Command(Customer.Id, _name, _email, _phone, Customer.RowVersion));
+        _error = await Attempt.SaveAsync(async () =>
+            Customer is null
+                ? await CreateCustomerHandler.Handle(new CreateCustomer.Command(_newId, _name, _email, _phone))
+                : await UpdateCustomerHandler.Handle(new UpdateCustomer.Command(Customer.Id, _name, _email, _phone, Customer.RowVersion))
+        );
         _saving = false;
-        if (result.Error is { } error)
-            _error = error.Message;
-        else
+        if (_error is null)
             await OnSaved.InvokeAsync(Customer?.Id ?? _newId);
     }
 }

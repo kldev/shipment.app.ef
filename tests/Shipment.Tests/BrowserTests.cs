@@ -60,6 +60,58 @@ public sealed class BrowserTests(ApiFixture api) : IAsyncLifetime
         Assert.NotEqual(farFee, await point.InnerTextAsync());
     }
 
+    [Fact]
+    public async Task A_save_that_fails_keeps_the_dialog_and_works_the_second_time()
+    {
+        var name = $"Retry {Guid.NewGuid():N}";
+        var page = await _browser.OpenAsync("/customers");
+        await page.ButtonAsync("New customer");
+        var dialog = page.GetByRole(AriaRole.Dialog);
+        await dialog.GetByLabel("Name").FillAsync(name);
+        await dialog.GetByLabel("E-mail").FillAsync($"{Guid.NewGuid():N}@example.com");
+
+        await api.ExecuteAsync("REVOKE INSERT ON crm.customers FROM shipment_api");
+        try
+        {
+            await dialog.ButtonAsync("Save");
+            await Expect(dialog.GetByRole(AriaRole.Alert)).ToContainTextAsync("Try again");
+        }
+        finally
+        {
+            await api.ExecuteAsync("GRANT INSERT ON crm.customers TO shipment_api");
+        }
+
+        await Expect(dialog.GetByLabel("Name")).ToHaveValueAsync(name);
+        await dialog.ButtonAsync("Save");
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = name })).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task A_page_that_fails_says_so_and_the_rest_keeps_working()
+    {
+        var page = await _browser.OpenAsync("/customers");
+        await Expect(page.Locator("tbody a").First).ToBeVisibleAsync();
+        var failed = page.GetByText("This page could not be loaded");
+
+        await api.ExecuteAsync("REVOKE SELECT ON crm.partners FROM shipment_api");
+        try
+        {
+            await page.MenuAsync("Partners");
+            await Expect(failed).ToBeVisibleAsync();
+            await page.MenuAsync("Users");
+            await Expect(page.Locator("tbody tr").First).ToBeVisibleAsync();
+            await page.MenuAsync("Partners");
+            await Expect(failed).ToBeVisibleAsync();
+        }
+        finally
+        {
+            await api.ExecuteAsync("GRANT SELECT ON crm.partners TO shipment_api");
+        }
+
+        await page.ButtonAsync("Try again");
+        await Expect(page.Locator("tbody a").First).ToBeVisibleAsync();
+    }
+
     private static async Task ChooseCustomerAsync(ILocator dialog, string email)
     {
         await dialog.ButtonAsync(email);
@@ -85,6 +137,11 @@ internal static class BrowserCalls
 {
     extension(IPage page)
     {
+        public Task MenuAsync(string name) =>
+            page.GetByRole(AriaRole.Navigation)
+                .GetByRole(AriaRole.Link, new() { Name = name, Exact = true })
+                .ClickAsync();
+
         public Task ButtonAsync(string name) =>
             page.GetByRole(AriaRole.Button, new() { Name = name }).First.ClickAsync();
     }

@@ -3,6 +3,7 @@
 @inject ListOrderLines.Handler ListOrderLinesHandler
 @inject StartPicking.Handler StartPickingHandler
 @inject FinishPicking.Handler FinishPickingHandler
+@inject Attempt Attempt
 
 @* Packing one order on a tablet: big touch targets, line by line. Every line gets a packed quantity (0..ordered); the
    rest is missing and is not charged. A missing product may be taken off the catalog at once (FinishPicking). *@
@@ -194,26 +195,23 @@ else
     private async Task StartAsync()
     {
         _saving = true;
-        _error = null;
-        var result = await StartPickingHandler.Handle(new StartPicking.Command(Id, _order!.RowVersion));
+        _error = await Attempt.SaveAsync(() => StartPickingHandler.Handle(new StartPicking.Command(Id, _order!.RowVersion)), LoadAsync);
         _saving = false;
-        _error = result.Error?.Message;
-        await LoadAsync();
     }
 
     private async Task FinishAsync()
     {
         _saving = true;
-        _error = null;
-        var result = await FinishPickingHandler.Handle(
-            new FinishPicking.Command(
-                Id,
-                _lines.Select(l => new LinePick(l.LineNo, _picked[l.LineNo], _takeOff.Contains(l.LineNo))).ToList(),
-                _order!.RowVersion
-            )
+        _error = await Attempt.SaveAsync(
+            () => FinishPickingHandler.Handle(
+                new FinishPicking.Command(
+                    Id,
+                    _lines.Select(l => new LinePick(l.LineNo, _picked[l.LineNo], _takeOff.Contains(l.LineNo))).ToList(),
+                    _order!.RowVersion
+                )
+            ),
+            LoadAsync
         );
         _saving = false;
-        _error = result.Error?.Message;
-        await LoadAsync();
     }
 }

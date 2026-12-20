@@ -8,6 +8,7 @@
 @inject AdvanceShipment.Handler AdvanceShipmentHandler
 @inject UnassignCourier.Handler UnassignCourierHandler
 @inject FailShipment.Handler FailShipmentHandler
+@inject Attempt Attempt
 
 @* The shipment as CodeOpinion's example shows it: each card reads its own context's view by id (ADR 0010) and fails
    alone - origin (crm), destination and status (dispatch), customer (crm), freight (ordering), courier (carriers),
@@ -284,27 +285,13 @@ else
         }
     }
 
-    private static async Task<string?> CardAsync(Func<Task> load)
-    {
-        try
-        {
-            await load();
-            return null;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            return "This card could not be loaded. Try again.";
-        }
-    }
+    private Task<string?> CardAsync(Func<Task> load) => Attempt.LoadAsync(load, "This card could not be loaded. Try again.");
 
     private async Task ActAsync(Func<Task<Result<uint>>> action)
     {
         _saving = true;
-        _actionError = null;
-        var result = await action();
+        _actionError = await Attempt.SaveAsync(action, LoadAsync);
         _saving = false;
-        _actionError = result.Error?.Message;
-        await LoadAsync();
     }
 
     private Task AdvanceAsync(ShipmentStatus status) =>
@@ -315,14 +302,10 @@ else
     private async Task FailAsync()
     {
         _saving = true;
-        _failError = null;
-        var result = await FailShipmentHandler.Handle(new FailShipment.Command(Id, _reason, _shipment!.RowVersion));
+        _failError = await Attempt.SaveAsync(() => FailShipmentHandler.Handle(new FailShipment.Command(Id, _reason, _shipment!.RowVersion)));
         _saving = false;
-        if (result.Error is { } error)
-        {
-            _failError = error.Message;
+        if (_failError is not null)
             return;
-        }
         _failing = false;
         await LoadAsync();
     }

@@ -2,6 +2,7 @@
    a map of the pickup point and the couriers. The AssignCourier slice checks the choice again - the list may be old. *@
 @inject ListProposals.Handler ListProposalsHandler
 @inject Application.Dispatch.AssignCourier.Handler AssignCourierHandler
+@inject Attempt Attempt
 
 <Modal Title="@($"Assign {Shipment.Code}")" Description="@Description" Wide="true" OnClose="OnClose">
     <ErrorAlert Message="@_error" />
@@ -89,12 +90,9 @@
         if (_chosen is not { } courierId)
             return;
         _saving = true;
-        _error = null;
-        var result = await AssignCourierHandler.Handle(new Application.Dispatch.AssignCourier.Command(Shipment.Id, courierId, Shipment.RowVersion));
+        _error = await Attempt.SaveAsync(() => AssignCourierHandler.Handle(new Application.Dispatch.AssignCourier.Command(Shipment.Id, courierId, Shipment.RowVersion)));
         _saving = false;
-        if (result.Error is { } error)
-            _error = error.Message;
-        else
+        if (_error is null)
             await OnAssigned.InvokeAsync();
     }
 }

@@ -6,6 +6,7 @@
 @inject GetShipmentTracking.Handler GetShipmentTrackingHandler
 @inject ListPings.Handler ListPingsHandler
 @inject SetSimulation.Handler SetSimulationHandler
+@inject Attempt Attempt
 
 <div class="card p-4 text-sm md:col-span-2 xl:col-span-3">
     <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -128,47 +129,43 @@
         }
     }
 
-    private async Task LoadAsync()
+    private async Task LoadAsync() => _error = await Attempt.LoadAsync(ReadAsync, "The location could not be loaded. Try again.");
+
+    private async Task ReadAsync()
     {
-        try
-        {
-            _tracking = await GetShipmentTrackingHandler.Handle(ShipmentId);
-            if (_tracking is null)
-                return;
-            var pings = await ListPingsHandler.Handle(ShipmentId);
-            var ahead = _tracking.Approximate ? "approximate" : "route";
-            _lines =
-            [
-                new MapLine(GeoJson.Points(_tracking.ToPickup), ahead),
-                new MapLine(GeoJson.Points(_tracking.ToCustomer), ahead),
-                new MapLine(pings.Select(p => ((double)p.Latitude, (double)p.Longitude)).ToList(), "driven"),
-            ];
-            _markers =
-            [
-                new(_tracking.PickupLatitude, _tracking.PickupLongitude, $"{_tracking.PartnerName} - {_tracking.PickupPointName}"),
-                new(_tracking.DropoffLatitude, _tracking.DropoffLongitude, _tracking.CustomerName, "customer"),
-                .. _tracking is { Latitude: { } lat, Longitude: { } lon } && Moving
-                    ? new[]
-                    {
-                        new MapMarker(lat, lon, _tracking.CourierName ?? "Courier", "courier", $"{_tracking.CourierName}\n{Labels.Ago(_tracking.PositionAt)}"),
-                    }
-                    : [],
-            ];
-            _error = null;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            _error = "The location could not be loaded. Try again.";
-        }
+        _tracking = await GetShipmentTrackingHandler.Handle(ShipmentId);
+        if (_tracking is null)
+            return;
+        var pings = await ListPingsHandler.Handle(ShipmentId);
+        var ahead = _tracking.Approximate ? "approximate" : "route";
+        _lines =
+        [
+            new MapLine(GeoJson.Points(_tracking.ToPickup), ahead),
+            new MapLine(GeoJson.Points(_tracking.ToCustomer), ahead),
+            new MapLine(pings.Select(p => ((double)p.Latitude, (double)p.Longitude)).ToList(), "driven"),
+        ];
+        _markers =
+        [
+            new(_tracking.PickupLatitude, _tracking.PickupLongitude, $"{_tracking.PartnerName} - {_tracking.PickupPointName}"),
+            new(_tracking.DropoffLatitude, _tracking.DropoffLongitude, _tracking.CustomerName, "customer"),
+            .. _tracking is { Latitude: { } lat, Longitude: { } lon } && Moving
+                ? new[]
+                {
+                    new MapMarker(lat, lon, _tracking.CourierName ?? "Courier", "courier", $"{_tracking.CourierName}\n{Labels.Ago(_tracking.PositionAt)}"),
+                }
+                : [],
+        ];
     }
 
     private async Task ToggleSimulationAsync()
     {
         _saving = true;
-        var result = await SetSimulationHandler.Handle(new SetSimulation.Command(ShipmentId, _tracking is not { Simulated: true }));
-        _error = result.Error?.Message;
-        _saving = false;
+        var refusal = await Attempt.SaveAsync(() =>
+            SetSimulationHandler.Handle(new SetSimulation.Command(ShipmentId, _tracking is not { Simulated: true }))
+        );
         await LoadAsync();
+        _error = refusal ?? _error;
+        _saving = false;
     }
 
     public async ValueTask DisposeAsync()

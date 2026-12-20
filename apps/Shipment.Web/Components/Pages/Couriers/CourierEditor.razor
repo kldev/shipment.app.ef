@@ -1,6 +1,7 @@
 @* Create or edit a courier. A car or a van needs its plate. *@
 @inject CreateCourier.Handler CreateCourierHandler
 @inject UpdateCourier.Handler UpdateCourierHandler
+@inject Attempt Attempt
 
 <Modal Title="@(Courier is null ? "New courier" : "Edit courier")" OnClose="OnClose">
     <form class="space-y-4" @onsubmit="SaveAsync" @onsubmit:preventDefault="true">
@@ -80,16 +81,15 @@
     private async Task SaveAsync()
     {
         _saving = true;
-        _error = null;
-        var result = Courier is null
-            ? await CreateCourierHandler.Handle(new CreateCourier.Command(_newId, _name, _phone, _email, _vehicle, _plate))
-            : await UpdateCourierHandler.Handle(
-                new UpdateCourier.Command(Courier.Id, _name, _phone, _email, _vehicle, Courier.RowVersion, _plate)
-            );
+        _error = await Attempt.SaveAsync(async () =>
+            Courier is null
+                ? await CreateCourierHandler.Handle(new CreateCourier.Command(_newId, _name, _phone, _email, _vehicle, _plate))
+                : await UpdateCourierHandler.Handle(
+                    new UpdateCourier.Command(Courier.Id, _name, _phone, _email, _vehicle, Courier.RowVersion, _plate)
+                )
+        );
         _saving = false;
-        if (result.Error is { } error)
-            _error = error.Message;
-        else
+        if (_error is null)
             await OnSaved.InvokeAsync();
     }
 }

@@ -16,6 +16,7 @@ internal static class FrontServices
             // After the defaults: the circuit re-checks the session every minute.
             builder.Services.AddScoped<AuthenticationStateProvider, SessionRevalidation>();
             builder.Services.AddScoped<CurrentUser>();
+            builder.Services.AddSingleton<Attempt>();
         }
     }
 }

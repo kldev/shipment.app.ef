@@ -1,5 +1,6 @@
 @* Records or renews a courier's document; a renewed one needs verifying again. *@
 @inject SetDocument.Handler SetDocumentHandler
+@inject Attempt Attempt
 
 <Modal Title="@($"Document of {CourierName}")" OnClose="OnClose">
     <form class="space-y-4" @onsubmit="SaveAsync" @onsubmit:preventDefault="true">
@@ -67,12 +68,9 @@
     private async Task SaveAsync()
     {
         _saving = true;
-        _error = null;
-        var result = await SetDocumentHandler.Handle(new SetDocument.Command(_newId, CourierId, _kind, _number, _validUntil));
+        _error = await Attempt.SaveAsync(() => SetDocumentHandler.Handle(new SetDocument.Command(_newId, CourierId, _kind, _number, _validUntil)));
         _saving = false;
-        if (result.Error is { } error)
-            _error = error.Message;
-        else
+        if (_error is null)
             await OnSaved.InvokeAsync();
     }
 }

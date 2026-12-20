@@ -3,6 +3,7 @@
 @inject ListOrderLines.Handler ListOrderLinesHandler
 @inject ListShipments.Handler ListShipmentsHandler
 @inject CancelOrder.Handler CancelOrderHandler
+@inject Attempt Attempt
 
 <PageTitle>@(_order?.Code ?? "Order") · Shipment</PageTitle>
 
@@ -235,14 +236,10 @@ else
     private async Task CancelAsync()
     {
         _saving = true;
-        _cancelError = null;
-        var result = await CancelOrderHandler.Handle(new CancelOrder.Command(Id, _reason, _order!.RowVersion));
+        _cancelError = await Attempt.SaveAsync(() => CancelOrderHandler.Handle(new CancelOrder.Command(Id, _reason, _order!.RowVersion)));
         _saving = false;
-        if (result.Error is { } error)
-        {
-            _cancelError = error.Message;
+        if (_cancelError is not null)
             return;
-        }
         _cancelling = false;
         await LoadAsync();
     }

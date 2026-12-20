@@ -1,6 +1,7 @@
 @* Create or edit a delivery address; the place is picked by a click on the map (or typed). *@
 @inject CreateCustomerAddress.Handler CreateCustomerAddressHandler
 @inject UpdateCustomerAddress.Handler UpdateCustomerAddressHandler
+@inject Attempt Attempt
 
 <Modal Title="@(Address is null ? "New address" : "Edit address")" Wide="true" OnClose="OnClose">
     <form class="grid gap-5 lg:grid-cols-2" @onsubmit="SaveAsync" @onsubmit:preventDefault="true">
@@ -106,28 +107,28 @@
             return;
         }
         _saving = true;
-        var result = Address is null
-            ? await CreateCustomerAddressHandler.Handle(
-                new CreateCustomerAddress.Command(_newId, CustomerId, _label, _addressLine, _city, _postcode, latitude, longitude, _notes, _isDefault)
-            )
-            : await UpdateCustomerAddressHandler.Handle(
-                new UpdateCustomerAddress.Command(
-                    Address.Id,
-                    _label,
-                    _addressLine,
-                    _city,
-                    _postcode,
-                    latitude,
-                    longitude,
-                    _notes,
-                    _isDefault,
-                    Address.RowVersion
+        _error = await Attempt.SaveAsync(async () =>
+            Address is null
+                ? await CreateCustomerAddressHandler.Handle(
+                    new CreateCustomerAddress.Command(_newId, CustomerId, _label, _addressLine, _city, _postcode, latitude, longitude, _notes, _isDefault)
                 )
-            );
+                : await UpdateCustomerAddressHandler.Handle(
+                    new UpdateCustomerAddress.Command(
+                        Address.Id,
+                        _label,
+                        _addressLine,
+                        _city,
+                        _postcode,
+                        latitude,
+                        longitude,
+                        _notes,
+                        _isDefault,
+                        Address.RowVersion
+                    )
+                )
+        );
         _saving = false;
-        if (result.Error is { } error)
-            _error = error.Message;
-        else
+        if (_error is null)
             await OnSaved.InvokeAsync();
     }
 }

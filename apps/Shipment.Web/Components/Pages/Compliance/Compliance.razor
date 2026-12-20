@@ -2,6 +2,7 @@
 @inject ListClearance.Handler ListClearanceHandler
 @inject ListDocuments.Handler ListDocumentsHandler
 @inject VerifyDocument.Handler VerifyDocumentHandler
+@inject Attempt Attempt
 
 <PageTitle>Compliance · Shipment</PageTitle>
 
@@ -122,8 +123,9 @@
 
     private async Task VerifyAsync(DocumentRow document)
     {
-        var result = await VerifyDocumentHandler.Handle(new VerifyDocument.Command(document.Id, document.RowVersion));
-        _error = result.Error?.Message;
-        await LoadAsync();
+        _error = await Attempt.SaveAsync(
+            () => VerifyDocumentHandler.Handle(new VerifyDocument.Command(document.Id, document.RowVersion)),
+            LoadAsync
+        );
     }
 }

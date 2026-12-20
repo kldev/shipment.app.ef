@@ -8,6 +8,7 @@
 @inject ListProducts.Handler ListProductsHandler
 @inject GetQuote.Handler GetQuoteHandler
 @inject PlaceOrder.Handler PlaceOrderHandler
+@inject Attempt Attempt
 
 <Modal Title="New order" Description="@Steps[_step]" Wide="true" OnClose="OnClose">
     <ol class="mb-5 flex flex-wrap gap-1.5 text-xs">
@@ -308,63 +309,70 @@
             .ToList();
     }
 
-    private async Task ChooseCustomerAsync(CustomerRow customer)
-    {
-        _error = null;
-        if (_customer?.Id != customer.Id)
-        {
-            _customer = customer;
-            _address = null;
-            _point = null;
-            _addresses = await ListCustomerAddressesHandler.Handle(customer.Id);
-            _address = _addresses.FirstOrDefault(a => a.IsDefault);
-            // A partner chosen before stays: its points are quoted again, for this customer's address.
-            if (_partner is not null)
-                await QuoteAsync();
-        }
-        _step = 1;
-    }
+    // Each choice reads first and is taken only when everything it needs has arrived: after a failed read the wizard is
+    // where it was, and the same click tries again.
+    private async Task StepAsync(Func<Task> choose) =>
+        _error = await Attempt.LoadAsync(choose, "This step could not be loaded. Try again.");
 
-    private async Task ChooseAddressAsync(CustomerAddressRow address)
-    {
-        _error = null;
-        if (_address?.Id != address.Id)
+    private Task ChooseCustomerAsync(CustomerRow customer) =>
+        StepAsync(async () =>
         {
-            _address = address;
-            _point = null;
-            _quotes = [];
-            if (_partner is not null)
-                await QuoteAsync();
-        }
-        _step = 2;
-    }
+            if (_customer?.Id != customer.Id)
+            {
+                var addresses = await ListCustomerAddressesHandler.Handle(customer.Id);
+                var address = addresses.FirstOrDefault(a => a.IsDefault);
+                // A partner chosen before stays: its points are quoted again, for this customer's address.
+                var quotes = await QuotesAsync(_points, address);
+                (_customer, _addresses, _address) = (customer, addresses, address);
+                SetPoints(_points, quotes);
+            }
+            _step = 1;
+        });
 
-    private async Task ChoosePartnerAsync(PartnerRow partner)
-    {
-        _error = null;
-        if (_partner?.Id != partner.Id)
+    private Task ChooseAddressAsync(CustomerAddressRow address) =>
+        StepAsync(async () =>
         {
-            _partner = partner;
-            _point = null;
-            _quantities.Clear();
-            _points = (await ListPickupPointsHandler.Handle(partner.Id, PickupPointStatus.Active)).ToList();
-            _products = await ListProductsHandler.Handle(partner.Id, listedAvailable: true);
-            await QuoteAsync();
-        }
-        _step = 3;
-    }
+            if (_address?.Id != address.Id)
+            {
+                var quotes = await QuotesAsync(_points, address);
+                _address = address;
+                SetPoints(_points, quotes);
+            }
+            _step = 2;
+        });
 
-    /// <summary>The fee from each point of the partner to the chosen address; the nearest open one is preselected.</summary>
-    private async Task QuoteAsync()
+    private Task ChoosePartnerAsync(PartnerRow partner) =>
+        StepAsync(async () =>
+        {
+            if (_partner?.Id != partner.Id)
+            {
+                var points = await ListPickupPointsHandler.Handle(partner.Id, PickupPointStatus.Active);
+                var products = await ListProductsHandler.Handle(partner.Id, listedAvailable: true);
+                var quotes = await QuotesAsync(points, _address);
+                (_partner, _products) = (partner, products);
+                _quantities.Clear();
+                SetPoints(points, quotes);
+            }
+            _step = 3;
+        });
+
+    /// <summary>The fee from each point of the partner to the chosen address.</summary>
+    private async Task<Dictionary<Guid, QuoteRow>> QuotesAsync(IReadOnlyList<PickupPointRow> points, CustomerAddressRow? address)
     {
         var quotes = new Dictionary<Guid, QuoteRow>();
-        if (_address is not null)
-            foreach (var point in _points)
-                if (await GetQuoteHandler.Handle(point.Id, _address.Id) is { } quote)
+        if (address is not null)
+            foreach (var point in points)
+                if (await GetQuoteHandler.Handle(point.Id, address.Id) is { } quote)
                     quotes[point.Id] = quote;
+        return quotes;
+    }
+
+    /// <summary>The points with their fees, nearest first; the nearest open one is preselected.</summary>
+    private void SetPoints(IReadOnlyList<PickupPointRow> points, Dictionary<Guid, QuoteRow> quotes)
+    {
         _quotes = quotes;
-        _points = _points.OrderBy(p => _quotes.GetValueOrDefault(p.Id)?.DistanceM ?? int.MaxValue).ToList();
-        _point ??= _points.FirstOrDefault(p => p.IsOpenNow && _quotes.GetValueOrDefault(p.Id)?.Deliverable == true);
+        _points = points.OrderBy(p => quotes.GetValueOrDefault(p.Id)?.DistanceM ?? int.MaxValue).ToList();
+        _point = _points.FirstOrDefault(p => p.IsOpenNow && quotes.GetValueOrDefault(p.Id)?.Deliverable == true);
     }
 
     private void ChoosePoint(PickupPointRow point)
@@ -380,21 +388,20 @@
         if (_customer is null || _address is null || _point is null)
             return;
         _placing = true;
-        _error = null;
-        var result = await PlaceOrderHandler.Handle(
-            new PlaceOrder.Command(
-                _newId,
-                _customer.Id,
-                _address.Id,
-                _point.Id,
-                Chosen.Select(c => new PlaceOrder.Line(c.Product.Id, c.Quantity)).ToList(),
-                _tipPercent
+        _error = await Attempt.SaveAsync(() =>
+            PlaceOrderHandler.Handle(
+                new PlaceOrder.Command(
+                    _newId,
+                    _customer.Id,
+                    _address.Id,
+                    _point.Id,
+                    Chosen.Select(c => new PlaceOrder.Line(c.Product.Id, c.Quantity)).ToList(),
+                    _tipPercent
+                )
             )
         );
         _placing = false;
-        if (result.Error is { } error)
-            _error = error.Message;
-        else
+        if (_error is null)
             await OnPlaced.InvokeAsync(_newId);
     }
 }

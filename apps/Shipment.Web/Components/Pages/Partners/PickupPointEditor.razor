@@ -2,6 +2,7 @@
    here (ADR 0009). *@
 @inject CreatePickupPoint.Handler CreatePickupPointHandler
 @inject UpdatePickupPoint.Handler UpdatePickupPointHandler
+@inject Attempt Attempt
 
 <Modal Title="@(Point is null ? "New pickup point" : "Edit pickup point")" Wide="true" OnClose="OnClose">
     <form class="grid gap-5 lg:grid-cols-2" @onsubmit="SaveAsync" @onsubmit:preventDefault="true">
@@ -121,29 +122,29 @@
         // 23:59 in the form means "until midnight".
         var closes = _closes == new TimeOnly(23, 59) ? 1440 : Labels.FromTime(_closes);
         var opens = Labels.FromTime(_opens);
-        var result = Point is null
-            ? await CreatePickupPointHandler.Handle(
-                new CreatePickupPoint.Command(_newId, PartnerId, _name, _addressLine, _city, _postcode, latitude, longitude, opens, closes)
-            )
-            : await UpdatePickupPointHandler.Handle(
-                new UpdatePickupPoint.Command(
-                    Point.Id,
-                    _name,
-                    _addressLine,
-                    _city,
-                    _postcode,
-                    latitude,
-                    longitude,
-                    opens,
-                    closes,
-                    _closed ? PickupPointStatus.Closed : PickupPointStatus.Active,
-                    Point.RowVersion
+        _error = await Attempt.SaveAsync(async () =>
+            Point is null
+                ? await CreatePickupPointHandler.Handle(
+                    new CreatePickupPoint.Command(_newId, PartnerId, _name, _addressLine, _city, _postcode, latitude, longitude, opens, closes)
                 )
-            );
+                : await UpdatePickupPointHandler.Handle(
+                    new UpdatePickupPoint.Command(
+                        Point.Id,
+                        _name,
+                        _addressLine,
+                        _city,
+                        _postcode,
+                        latitude,
+                        longitude,
+                        opens,
+                        closes,
+                        _closed ? PickupPointStatus.Closed : PickupPointStatus.Active,
+                        Point.RowVersion
+                    )
+                )
+        );
         _saving = false;
-        if (result.Error is { } error)
-            _error = error.Message;
-        else
+        if (_error is null)
             await OnSaved.InvokeAsync();
     }
 }

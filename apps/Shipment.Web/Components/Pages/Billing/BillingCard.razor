@@ -3,6 +3,7 @@
    the ledger's entries. Fails alone. *@
 @inject GetOrderBilling.Handler GetOrderBillingHandler
 @inject ListLedgerEntries.Handler ListLedgerEntriesHandler
+@inject Attempt Attempt
 
 <Card Title="Billing" Icon="receipt" Error="@_error">
     @if (_billing is null)
@@ -62,17 +63,13 @@
 
     private static string Money(long? minor) => Labels.Money(minor, LedgerEntry.Currency);
 
-    protected override async Task OnParametersSetAsync()
-    {
-        try
-        {
-            _billing = await GetOrderBillingHandler.Handle(OrderId);
-            _entries = await ListLedgerEntriesHandler.Handle(new ListLedgerEntries.Filter(OrderId: OrderId));
-            _error = null;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            _error = "Billing could not be loaded. Try again.";
-        }
-    }
+    protected override async Task OnParametersSetAsync() =>
+        _error = await Attempt.LoadAsync(
+            async () =>
+            {
+                _billing = await GetOrderBillingHandler.Handle(OrderId);
+                _entries = await ListLedgerEntriesHandler.Handle(new ListLedgerEntries.Filter(OrderId: OrderId));
+            },
+            "Billing could not be loaded. Try again."
+        );
 }

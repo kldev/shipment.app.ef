@@ -1,6 +1,7 @@
 @* Create or edit a product of a partner's catalog. The id of a new one is made here (ADR 0009). *@
 @inject CreateProduct.Handler CreateProductHandler
 @inject UpdateProduct.Handler UpdateProductHandler
+@inject Attempt Attempt
 
 <Modal Title="@(Product is null ? "New product" : "Edit product")" OnClose="OnClose">
     <form class="space-y-4" @onsubmit="SaveAsync" @onsubmit:preventDefault="true">
@@ -113,29 +114,29 @@
         _saving = true;
         _error = null;
         var priceMinor = (long)Math.Round(_price * 100);
-        var result = Product is null
-            ? await CreateProductHandler.Handle(
-                new CreateProduct.Command(_newId, PartnerId, _sku, _name, _category, priceMinor, _weight, _size, _ageRestricted, _description)
-            )
-            : await UpdateProductHandler.Handle(
-                new UpdateProduct.Command(
-                    Product.Id,
-                    _sku,
-                    _name,
-                    _category,
-                    priceMinor,
-                    _weight,
-                    _size,
-                    _ageRestricted,
-                    _listed,
-                    Product.RowVersion,
-                    _description
+        _error = await Attempt.SaveAsync(async () =>
+            Product is null
+                ? await CreateProductHandler.Handle(
+                    new CreateProduct.Command(_newId, PartnerId, _sku, _name, _category, priceMinor, _weight, _size, _ageRestricted, _description)
                 )
-            );
+                : await UpdateProductHandler.Handle(
+                    new UpdateProduct.Command(
+                        Product.Id,
+                        _sku,
+                        _name,
+                        _category,
+                        priceMinor,
+                        _weight,
+                        _size,
+                        _ageRestricted,
+                        _listed,
+                        Product.RowVersion,
+                        _description
+                    )
+                )
+        );
         _saving = false;
-        if (result.Error is { } error)
-            _error = error.Message;
-        else
+        if (_error is null)
             await OnSaved.InvokeAsync();
     }
 }

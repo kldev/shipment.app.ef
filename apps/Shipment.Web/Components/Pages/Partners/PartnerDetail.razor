@@ -4,6 +4,7 @@
 @inject ListProducts.Handler ListProductsHandler
 @inject ListCategories.Handler ListCategoriesHandler
 @inject SetProductListed.Handler SetProductListedHandler
+@inject Attempt Attempt
 
 <PageTitle>@(_partner?.Name ?? "Partner") · Shipment</PageTitle>
 
@@ -226,10 +227,13 @@ else
 
     private async Task ToggleListedAsync(ProductRow product)
     {
-        _error = null;
-        var result = await SetProductListedHandler.Handle(new SetProductListed.Command(product.Id, !product.ListedAvailable, product.RowVersion));
-        _error = result.Error?.Message;
-        _products = await ListProductsHandler.Handle(Id);
-        _categories = await ListCategoriesHandler.Handle(Id);
+        _error = await Attempt.SaveAsync(
+            () => SetProductListedHandler.Handle(new SetProductListed.Command(product.Id, !product.ListedAvailable, product.RowVersion)),
+            async () =>
+            {
+                _products = await ListProductsHandler.Handle(Id);
+                _categories = await ListCategoriesHandler.Handle(Id);
+            }
+        );
     }
 }
